@@ -1,23 +1,23 @@
 // 发音口型动画：口腔剖面（侧视）姿态与动画配置
-// 舌头用 3 个可变关键点描述：[舌尖, 舌面中部, 舌根/舌后部]
+// 舌头用 5 个可变关键点描述：[舌尖, 舌叶(前部), 舌面中部, 舌后部, 舌根]
 const MOUTH_POSES = {
-  rest:          { t:[[82,160],[120,152],[168,152]], lips:{open:5,  rx:13, cx:60} },
-  closed:        { t:[[82,158],[118,150],[168,152]], lips:{open:0.6,rx:13, cx:60} },
-  teethLip:      { t:[[82,158],[118,150],[168,152]], lips:{open:2,  rx:13, cx:60} },
-  low:           { t:[[84,172],[124,176],[168,174]], lips:{open:16, rx:15, cx:60} },
-  oPose:         { t:[[86,166],[122,152],[176,128]], lips:{open:8,  rx:11, cx:56} },
-  backHigh:      { t:[[86,170],[124,164],[178,116]], lips:{open:7,  rx:11, cx:56} },
-  halfSpread:    { t:[[84,162],[122,146],[172,134]], lips:{open:9,  rx:13, cx:59} },
-  frontHigh:     { t:[[78,176],[112,112],[158,140]], lips:{open:4,  rx:15, cx:58} },
-  frontHighRound:{ t:[[78,176],[112,112],[158,140]], lips:{open:5,  rx:8,  cx:52} },
-  tipUp:         { t:[[84,114],[116,136],[168,150]], lips:{open:6,  rx:13, cx:59} },
-  tipBack:       { t:[[108,104],[124,118],[170,148]], lips:{open:5,  rx:12, cx:58} },
-  flatFront:     { t:[[74,124],[104,140],[168,154]], lips:{open:5,  rx:13, cx:60} },
-  curl:          { t:[[118,122],[136,132],[174,146]], lips:{open:8,  rx:13, cx:59} },
-  rootUp:        { t:[[84,168],[120,160],[182,116]], lips:{open:6,  rx:13, cx:59} },
-  palatal:       { t:[[80,178],[118,108],[168,132]], lips:{open:4,  rx:14, cx:58} },
-  nasalN:        { t:[[84,114],[116,136],[168,150]], lips:{open:6,  rx:13, cx:59} },
-  nasalNG:       { t:[[86,168],[122,160],[184,114]], lips:{open:7,  rx:12, cx:58} }
+  rest:          { t:[[80,160],[104,154],[132,150],[162,150],[186,158]], lips:{open:5,  rx:13, cx:60} },
+  closed:        { t:[[80,158],[104,152],[132,149],[162,150],[186,158]], lips:{open:0.6,rx:13, cx:60} },
+  teethLip:      { t:[[80,160],[104,154],[132,150],[162,150],[186,158]], lips:{open:2,  rx:13, cx:60} },
+  low:           { t:[[84,172],[108,176],[132,178],[160,176],[188,168]], lips:{open:16, rx:15, cx:60} },
+  oPose:         { t:[[86,166],[108,158],[132,150],[162,136],[184,130]], lips:{open:8,  rx:11, cx:56} },
+  backHigh:      { t:[[86,170],[108,164],[136,158],[168,126],[188,118]], lips:{open:7,  rx:11, cx:56} },
+  halfSpread:    { t:[[84,162],[106,152],[132,144],[164,134],[188,138]], lips:{open:9,  rx:13, cx:59} },
+  frontHigh:     { t:[[78,178],[98,132],[118,110],[150,136],[186,156]], lips:{open:4,  rx:15, cx:58} },
+  frontHighRound:{ t:[[78,178],[98,132],[118,110],[150,136],[186,156]], lips:{open:5,  rx:8,  cx:52} },
+  palatal:       { t:[[80,178],[98,128],[118,106],[150,134],[186,154]], lips:{open:4,  rx:14, cx:58} },
+  tipUp:         { t:[[84,112],[98,132],[122,140],[158,148],[186,156]], lips:{open:6,  rx:13, cx:59} },
+  tipBack:       { t:[[106,102],[120,124],[142,140],[168,150],[188,156]], lips:{open:5,  rx:12, cx:58} },
+  flatFront:     { t:[[72,124],[94,130],[124,142],[162,152],[188,158]], lips:{open:5,  rx:13, cx:60} },
+  curl:          { t:[[112,116],[124,126],[144,136],[168,148],[188,156]], lips:{open:8,  rx:13, cx:59} },
+  rootUp:        { t:[[84,168],[108,162],[138,154],[170,124],[190,114]], lips:{open:6,  rx:13, cx:59} },
+  nasalN:        { t:[[84,112],[98,132],[122,140],[158,148],[186,156]], lips:{open:6,  rx:13, cx:59} },
+  nasalNG:       { t:[[86,168],[110,162],[140,154],[172,122],[190,114]], lips:{open:7,  rx:12, cx:58} }
 };
 
 // 每个拼音的动作帧：pose 姿态、hold 停留毫秒、air(oral|nasal|none)、label 当前动作说明
@@ -117,9 +117,46 @@ const MOUTH_ANIMS = {
     }
     return d + ' Z';
   }
-  function tongueD(t){
-    // 3 个可变关键点 + 固定底部轮廓
-    return catmullClosed([ t[0], t[1], t[2], [204,176], [198,198], [96,198], [76,186] ]);
+  // 舌头完整轮廓点：5 个可变关键点 + 固定底部轮廓
+  function tonguePts(t){
+    return [ t[0], t[1], t[2], t[3], t[4], [204,178], [198,198], [96,198], [76,186] ];
+  }
+  function tongueD(t){ return catmullClosed(tonguePts(t)); }
+  function openCurve(pts){
+    let d = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d;
+  }
+  // 内层肌肉轮廓（向中心缩小）
+  function innerD(t){
+    const pts = tonguePts(t);
+    let cx = 0, cy = 0;
+    pts.forEach(p => { cx += p[0]; cy += p[1]; });
+    cx /= pts.length; cy /= pts.length;
+    return catmullClosed(pts.map(p => [ cx + (p[0] - cx) * 0.8, cy + (p[1] - cy) * 0.8 ]));
+  }
+  // 舌面高光（沿舌面顶部）
+  function highlightD(t){
+    return openCurve([t[0], t[1], t[2], t[3], t[4]].map(p => [ p[0] + 2, Math.min(188, p[1] + 9) ]));
+  }
+  // 舌中线（舌面与舌底之间）
+  function grooveD(t){
+    return openCurve([t[1], t[2], t[3], t[4]].map(p => [ p[0] + 3, Math.min(192, (p[1] + 192) / 2) ]));
+  }
+  // 舌面小点（舌乳头）
+  function dotPositions(t){
+    const top = [t[0], t[1], t[2], t[3], t[4]];
+    const out = [];
+    for (let i = 0; i < top.length - 1; i++) {
+      out.push([ (top[i][0] + top[i + 1][0]) / 2 + 3, Math.min(192, (top[i][1] + top[i + 1][1]) / 2 + 13) ]);
+    }
+    out.push([ top[0][0] + 12, Math.min(190, top[0][1] + 12) ]);
+    return out;
   }
   function lerpPose(pa, pb, k){
     return {
@@ -139,6 +176,9 @@ const MOUTH_ANIMS = {
     '    <path d="M 0 0 L 10 5 L 0 10 z" fill="#3AA6F5"/></marker>' +
     '  <marker id="arrNasal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">' +
     '    <path d="M 0 0 L 10 5 L 0 10 z" fill="#2FBF9B"/></marker>' +
+    '  <linearGradient id="tongueGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '    <stop offset="0" stop-color="#FFB6AE"/><stop offset="1" stop-color="#EE8A82"/>' +
+    '  </linearGradient>' +
     '</defs>' +
     // 头部侧面轮廓
     '<ellipse cx="168" cy="122" rx="112" ry="96" fill="#FFEBD9" stroke="#EBC3A6" stroke-width="3"/>' +
@@ -150,9 +190,13 @@ const MOUTH_ANIMS = {
     '<path d="M 68 112 Q 120 88 178 100 Q 204 108 214 136" fill="none" stroke="#E7B79A" stroke-width="8" stroke-linecap="round"/>' +
     '<text x="14" y="118" font-size="11" fill="#D97B73" font-family="PingFang SC, sans-serif">嘴唇</text>' +
     '<text x="180" y="88" font-size="11" fill="#C99A7E" font-family="PingFang SC, sans-serif">上颚</text>' +
-    // 舌头
-    '<path id="maTongue" fill="#F59B93" stroke="#E07A72" stroke-width="2.5" stroke-linejoin="round"/>' +
-    '<text x="128" y="187" font-size="11" fill="#B55A52" font-family="PingFang SC, sans-serif">舌头</text>' +
+    // 舌头（渐变填充 + 内层肌肉轮廓 + 舌面高光 + 舌中线 + 舌乳头小点）
+    '<path id="maTongue" fill="url(#tongueGrad)" stroke="#DE6C65" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<path id="maTongueInner" fill="none" stroke="#FFD4CE" stroke-width="2.5" opacity=".85"/>' +
+    '<path id="maTongueHi" fill="none" stroke="#FFE9E6" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>' +
+    '<path id="maTongueGroove" fill="none" stroke="#D96A63" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 6" opacity=".55"/>' +
+    '<g id="maDots" fill="#FFDAD4"><circle r="1.9"/><circle r="1.9"/><circle r="1.9"/><circle r="1.9"/><circle r="1.9"/></g>' +
+    '<text x="128" y="186" font-size="11" fill="#A94A43" font-family="PingFang SC, sans-serif">舌头</text>' +
     // 牙齿
     '<rect x="66" y="106" width="16" height="15" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
     '<rect x="69" y="145" width="15" height="13" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
@@ -173,6 +217,10 @@ const MOUTH_ANIMS = {
     const svg = container.querySelector('svg');
     const refs = {
       tongue: svg.querySelector('#maTongue'),
+      inner: svg.querySelector('#maTongueInner'),
+      hi: svg.querySelector('#maTongueHi'),
+      groove: svg.querySelector('#maTongueGroove'),
+      dots: Array.from(svg.querySelectorAll('#maDots circle')),
       mouth: svg.querySelector('#maMouth'),
       lipUp: svg.querySelector('#maLipUp'),
       lipDown: svg.querySelector('#maLipDown'),
@@ -190,6 +238,16 @@ const MOUTH_ANIMS = {
       const anim = MOUTH_ANIMS[currentId];
       const pose = lerpPose(MOUTH_POSES[prev.pose], MOUTH_POSES[f.pose], k);
       refs.tongue.setAttribute('d', tongueD(pose.t));
+      refs.inner.setAttribute('d', innerD(pose.t));
+      refs.hi.setAttribute('d', highlightD(pose.t));
+      refs.groove.setAttribute('d', grooveD(pose.t));
+      const dp = dotPositions(pose.t);
+      refs.dots.forEach((c, i) => {
+        if (dp[i]) {
+          c.setAttribute('cx', dp[i][0].toFixed(1));
+          c.setAttribute('cy', dp[i][1].toFixed(1));
+        }
+      });
       const l = pose.lips;
       const cy = 132;
       const open = Math.max(0.6, l.open);
