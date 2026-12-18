@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>拼音小乐园 · 笔顺描红 &amp; 前后鼻音 &amp; 易混读音</title>
+<style>
+  :root{
+    --bg:#FFF7EA;
+    --card:#FFFFFF;
+    --ink:#2B3A55;
+    --muted:#7A869A;
+    --line:#F1E4D3;
+    --coral:#FF7A59;
+    --coral-dark:#E85D3A;
+    --sky:#3AA6F5;
+    --sky-dark:#2B7FC7;
+    --mint:#2FBF9B;
+    --mint-dark:#1F9C7D;
+    --sun:#FFB020;
+    --lav:#8B7CF6;
+    --grid:#F3A9A5;
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    background-image:radial-gradient(#FBE9D2 1.5px, transparent 1.5px);
+    background-size:26px 26px;
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:48px;
+  }
+  header{text-align:center; padding:26px 16px 10px;}
+  header h1{margin:0; font-size:34px; letter-spacing:3px;}
+  header .sub{margin-top:4px; color:var(--muted); font-size:15px; letter-spacing:2px;}
+  .tabs{display:flex; justify-content:center; gap:14px; margin:18px auto 22px; flex-wrap:wrap; padding:0 12px;}
+  .tab-btn{
+    font:inherit; font-size:19px; font-weight:700; color:var(--ink);
+    background:#fff; border:3px solid var(--line); border-radius:999px;
+    padding:12px 28px; cursor:pointer; transition:.15s;
+    box-shadow:0 4px 0 var(--line);
+  }
+  .tab-btn:hover{transform:translateY(-1px);}
+  .tab-btn.active{background:var(--coral); border-color:var(--coral-dark); color:#fff; box-shadow:0 4px 0 var(--coral-dark);}
+  main{max-width:1080px; margin:0 auto; padding:0 16px;}
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block; animation:fadeIn .2s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  /* ---------- 笔顺描红 ---------- */
+  .write-layout{display:grid; grid-template-columns:320px 1fr; gap:22px; align-items:start;}
+  .panel{
+    background:var(--card); border:3px solid var(--line); border-radius:var(--radius);
+    padding:18px; box-shadow:0 6px 0 rgba(241,228,211,.8);
+  }
+  .panel h3{margin:0 0 12px; font-size:17px; color:var(--muted); font-weight:700;}
+  .group-label{display:inline-block; font-size:13px; color:var(--muted); background:var(--bg); border-radius:999px; padding:3px 10px; margin:8px 0 8px;}
+  .letter-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+  .letter-btn{
+    font:inherit; font-size:22px; font-weight:700; color:var(--ink);
+    background:var(--bg); border:2.5px solid transparent; border-radius:14px;
+    height:48px; cursor:pointer; transition:.12s; padding:0;
+  }
+  .letter-btn:hover{background:#FFEAD3;}
+  .letter-btn.active{background:var(--sky); border-color:var(--sky-dark); color:#fff; transform:scale(1.05);}
+  .hint{font-size:13px; color:var(--muted); line-height:1.6; margin:14px 0 0;}
+
+  .stage-card{
+    background:var(--card); border:3px solid var(--line); border-radius:var(--radius);
+    padding:20px 22px 24px; box-shadow:0 6px 0 rgba(241,228,211,.8);
+  }
+  .stage-head{display:flex; align-items:center; gap:14px; margin-bottom:10px;}
+  .big-letter{font-size:44px; font-weight:800; color:var(--sky-dark); line-height:1;}
+  .meta{display:flex; gap:8px; flex-wrap:wrap;}
+  .badge{font-size:14px; font-weight:700; border-radius:999px; padding:5px 12px;}
+  .badge.zone{background:#E7F4FF; color:var(--sky-dark);}
+  .badge.count{background:#FFEEDB; color:#B36B00;}
+  .stage-wrap{display:flex; justify-content:center;}
+  .stage{
+    position:relative; width:min(100%, 360px); aspect-ratio:300/400;
+    background:#fff; border-radius:18px;
+  }
+  .stage svg{width:100%; height:100%; display:block; overflow:visible;}
+  #traceCanvas{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity:0; pointer-events:none; touch-action:none; border-radius:18px;
+  }
+  .stage.tracing #traceCanvas{opacity:1; pointer-events:auto;}
+  .stage.tracing .model-stroke{opacity:0 !important;}
+  .stage.tracing .ghost{stroke:#F9C6BE;}
+  .ghost{stroke:#DCE5F0; fill:none; stroke-width:14; stroke-linecap:round; stroke-linejoin:round; transition:stroke .2s;}
+  .model-stroke{stroke:#3D7BD9; fill:none; stroke-width:15; stroke-linecap:round; stroke-linejoin:round;}
+  .badge-g .dot{fill:var(--sun); stroke:#fff; stroke-width:2;}
+  .badge-g .num{fill:#fff; font-size:13px; font-weight:800; font-family:inherit;}
+  .badge-g{opacity:0; transform:scale(.3); transform-box:fill-box; transform-origin:center; transition:opacity .18s, transform .18s cubic-bezier(.34,1.56,.64,1);}
+  .badge-g.show{opacity:1; transform:scale(1);}
+  .tip{
+    margin:12px auto 0; text-align:center; font-size:19px; font-weight:700; color:var(--coral-dark);
+    background:#FFF1EA; border-radius:14px; padding:10px 14px; max-width:520px;
+  }
+  .stroke-list{
+    list-style:none; display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+    padding:0; margin:14px auto 0; max-width:600px;
+  }
+  .stroke-list li{
+    display:flex; align-items:center; gap:8px; background:var(--bg); border-radius:999px;
+    padding:6px 14px 6px 6px; font-size:15px; font-weight:600; border:2px solid transparent; transition:.15s;
+  }
+  .stroke-list .num{
+    width:26px; height:26px; border-radius:50%; background:#C9D4E3; color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800;
+  }
+  .stroke-list li.active{border-color:var(--coral); background:#FFF1EA;}
+  .stroke-list li.active .num{background:var(--coral);}
+  .stroke-list li.done .num{background:var(--sun);}
+  .controls{display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:18px;}
+  .btn{
+    font:inherit; font-size:17px; font-weight:700; border-radius:999px; padding:11px 22px;
+    cursor:pointer; border:2.5px solid transparent; transition:.12s; color:var(--ink); background:#fff;
+  }
+  .btn:active{transform:translateY(2px);}
+  .btn.primary{background:var(--coral); color:#fff; border-color:var(--coral-dark); box-shadow:0 4px 0 var(--coral-dark);}
+  .btn.primary:active{box-shadow:0 2px 0 var(--coral-dark);}
+  .btn.primary:disabled{opacity:.6; cursor:default;}
+  .btn.ghost{background:#fff; border-color:var(--line); box-shadow:0 4px 0 var(--line);}
+  .btn.ghost:active{box-shadow:0 2px 0 var(--line);}
+  .btn.ghost.on{background:var(--mint); border-color:var(--mint-dark); color:#fff; box-shadow:0 4px 0 var(--mint-dark);}
+
+  /* 视频弹层 */
+  .modal{
+    position:fixed; inset:0; background:rgba(43,58,85,.55); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:16px;
+  }
+  .modal.open{display:flex;}
+  .modal-box{background:#fff; border-radius:22px; padding:14px; max-width:560px; width:100%; position:relative; text-align:center;}
+  .modal-box video{width:100%; border-radius:14px; display:block; background:#FFF7EA;}
+  .modal-close{
+    position:absolute; top:-14px; right:-14px; width:40px; height:40px; border-radius:50%;
+    border:none; background:var(--coral); color:#fff; font-size:20px; font-weight:800; cursor:pointer; box-shadow:0 3px 0 var(--coral-dark);
+  }
+
+  /* ---------- 前后鼻音 ---------- */
+  .nasal-tabs{display:flex; justify-content:center; gap:10px; margin-bottom:18px;}
+  .sub-tab{
+    font:inherit; font-size:16px; font-weight:700; padding:9px 22px; border-radius:999px;
+    border:2.5px solid var(--line); background:#fff; cursor:pointer; color:var(--ink);
+  }
+  .sub-tab.active{background:var(--sky); border-color:var(--sky-dark); color:#fff;}
+  .tips{
+    background:var(--card); border:3px solid var(--line); border-radius:var(--radius);
+    padding:16px 20px; margin-bottom:18px; line-height:1.75; font-size:15.5px;
+    box-shadow:0 6px 0 rgba(241,228,211,.8);
+  }
+  .tips b{color:var(--coral-dark);}
+  .tips .tip-row{display:flex; gap:10px; margin:6px 0; align-items:flex-start;}
+  .tips .tag{flex:none; font-size:13px; font-weight:800; border-radius:8px; padding:2px 9px; margin-top:2px;}
+  .tag.front{background:#E7F4FF; color:var(--sky-dark);}
+  .tag.back{background:#FFEEDB; color:#B36B00;}
+
+  .pair-group{margin-bottom:20px;}
+  .pair-group h3{margin:0 0 10px; font-size:18px; display:flex; align-items:center; gap:10px;}
+  .pair-group h3 .fname{color:var(--sky-dark);}
+  .pair-group h3 .bname{color:#B36B00;}
+  .pairs-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px;}
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .word{
+    position:relative; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:#fff; border:3px solid var(--line); border-radius:18px; padding:12px 8px 10px;
+    cursor:pointer; transition:.12s; font:inherit; color:var(--ink);
+  }
+  .word:hover{transform:translateY(-2px);}
+  .word:active{transform:scale(.97);}
+  .word.front{border-color:#BFE0FA; background:#F5FBFF;}
+  .word.back{border-color:#FFE0B3; background:#FFFBF2;}
+  .word .hanzi{font-size:34px; font-weight:800; line-height:1.15;}
+  .word .py{font-size:19px; font-weight:700; letter-spacing:.5px;}
+  .word .py .fin{color:var(--coral-dark);}
+  .word .tagline{font-size:12px; color:var(--muted);}
+  .word .speaker{position:absolute; top:8px; right:10px; font-size:16px; opacity:.7;}
+  .word.playing .speaker{animation:pulse .5s infinite alternate;}
+  @keyframes pulse{from{transform:scale(1);} to{transform:scale(1.25);}}
+  .slow-toggle{display:flex; align-items:center; gap:6px; font-size:15px; color:var(--muted); font-weight:600; cursor:pointer; margin-left:auto;}
+
+  .quiz-card{
+    background:var(--card); border:3px solid var(--line); border-radius:var(--radius);
+    padding:22px; text-align:center; box-shadow:0 6px 0 rgba(241,228,211,.8); max-width:720px; margin:0 auto;
+  }
+  .mode-cards{display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:640px; margin:0 auto;}
+  .mode-card{
+    background:#fff; border:3px solid var(--line); border-radius:20px; padding:22px 16px; cursor:pointer;
+    font:inherit; color:var(--ink); transition:.12s; box-shadow:0 5px 0 var(--line);
+  }
+  .mode-card:hover{transform:translateY(-2px);}
+  .mode-card .emoji{font-size:38px; display:block; margin-bottom:6px;}
+  .mode-card .title{font-size:19px; font-weight:800; display:block; margin-bottom:4px;}
+  .mode-card .desc{font-size:13.5px; color:var(--muted); line-height:1.5;}
+  .quiz-top{display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:700; color:var(--muted); margin-bottom:14px;}
+  .quiz-top .score{color:#B36B00;}
+  .progress{height:10px; background:var(--bg); border-radius:999px; overflow:hidden; margin-bottom:18px;}
+  .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg, var(--sky), var(--mint)); border-radius:999px; transition:width .25s;}
+  .play-big{
+    width:112px; height:112px; border-radius:50%; border:none; cursor:pointer;
+    background:var(--coral); color:#fff; font-size:44px; box-shadow:0 6px 0 var(--coral-dark);
+    transition:.1s; margin:6px auto 4px; display:flex; align-items:center; justify-content:center;
+  }
+  .play-big:active{transform:translateY(3px); box-shadow:0 3px 0 var(--coral-dark);}
+  .play-big.playing{animation:ring .7s ease;}
+  @keyframes ring{0%{box-shadow:0 6px 0 var(--coral-dark), 0 0 0 0 rgba(255,122,89,.5);} 100%{box-shadow:0 6px 0 var(--coral-dark), 0 0 0 22px rgba(255,122,89,0);}}
+  .play-sub{display:flex; justify-content:center; gap:10px; margin:8px 0 4px; align-items:center; flex-wrap:wrap;}
+  .btn.small{font-size:14.5px; padding:7px 16px; box-shadow:none !important;}
+  .prompt{font-size:19px; font-weight:700; margin:12px 0 16px;}
+  .choices{display:flex; justify-content:center; gap:16px; flex-wrap:wrap;}
+  .choice{
+    font:inherit; font-size:20px; font-weight:800; color:var(--ink); background:#fff;
+    border:3px solid var(--line); border-radius:20px; padding:18px 30px; cursor:pointer;
+    min-width:140px; transition:.12s; box-shadow:0 5px 0 var(--line);
+  }
+  .choice:hover{transform:translateY(-2px);}
+  .choice .choice-sub{display:block; font-size:13px; font-weight:600; color:var(--muted); margin-top:2px;}
+  .choice.hanzi-choice{font-size:46px; padding:16px 36px; min-width:150px;}
+  .choice.pinyin-choice{font-size:40px; padding:14px 32px; min-width:170px; letter-spacing:1px;}
+  .choice.pinyin-choice .fin{color:var(--coral-dark);}
+  .choice.pinyin-choice.correct .fin, .choice.pinyin-choice.wrong .fin{color:inherit;}
+  .feedback .py-full{font-size:15px; color:var(--muted); font-weight:600;}
+  .choice.correct{background:#E3F8F1; border-color:var(--mint); box-shadow:0 5px 0 var(--mint-dark); color:var(--mint-dark);}
+  .choice.wrong{background:#FFE9E4; border-color:var(--coral); box-shadow:0 5px 0 var(--coral-dark); color:var(--coral-dark);}
+  .choice:disabled{cursor:default; opacity:.75;}
+  .choice.correct:disabled, .choice.wrong:disabled{opacity:1;}
+  .feedback{
+    margin-top:18px; border-radius:18px; padding:16px; background:var(--bg);
+    animation:fadeIn .2s ease;
+  }
+  .feedback.hidden{display:none;}
+  .feedback .verdict{font-size:22px; font-weight:800; margin-bottom:8px;}
+  .feedback .verdict.ok{color:var(--mint-dark);}
+  .feedback .verdict.bad{color:var(--coral-dark);}
+  .feedback .answer-word{display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;}
+  .feedback .answer-word .hanzi{font-size:46px; font-weight:800;}
+  .feedback .answer-word .py{font-size:24px; font-weight:700;}
+  .feedback .answer-word .py .fin{color:var(--coral-dark);}
+  .compare-btns{display:flex; justify-content:center; gap:10px; margin-top:12px; flex-wrap:wrap;}
+  .result-stars{font-size:46px; letter-spacing:6px; margin:10px 0;}
+  .result-score{font-size:22px; font-weight:800; margin-bottom:6px;}
+  .result-msg{color:var(--muted); margin-bottom:18px;}
+
+  #printSheet{display:none;}
+  @media print{
+    body{background:#fff; padding:0;}
+    body > *:not(#printSheet){display:none !important;}
+    #printSheet{display:block !important;}
+    @page{size:A4; margin:12mm;}
+  }
+  #printSheet h2{text-align:center; margin:0 0 4mm; font-size:22px; letter-spacing:2px;}
+  #printSheet .print-info{display:flex; justify-content:space-between; font-size:14px; margin-bottom:4mm; padding:0 4mm;}
+  #printSheet .print-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:5mm 4mm;}
+  #printSheet .print-cell{border:1.5px solid #eee; border-radius:6px; padding:2mm;}
+  #printSheet svg{width:100%; height:auto; display:block;}
+
+  @media (max-width:860px){
+    .write-layout{grid-template-columns:1fr;}
+    .stage-card{order:-1;}
+    .letter-grid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));}
+    header h1{font-size:28px;}
+    .mode-cards{grid-template-columns:1fr;}
+    .pairs-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>拼音小乐园</h1>
+  <div class="sub">pīn yīn xiǎo lè yuán · 笔顺描红 &amp; 前后鼻音 &amp; 易混读音</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="write" type="button">✍️ 笔顺描红</button>
+  <button class="tab-btn" data-tab="nasal" type="button">👂 前后鼻音</button>
+  <button class="tab-btn" data-tab="confuse" type="button">🎯 易混读音</button>
+</nav>
+
+<main>
+  <!-- ================= 笔顺描红 ================= -->
+  <section class="tab-pane active" id="tab-write">
+    <div class="write-layout">
+      <aside class="panel">
+        <h3>选一个拼音字母</h3>
+        <span class="group-label">单韵母</span>
+        <div class="letter-grid" id="gridYunmu"></div>
+        <span class="group-label">声母</span>
+        <div class="letter-grid" id="gridShengmu"></div>
+        <p class="hint">小提示：zh、ch、sh 是两个字母组成的声母，分别按 z+h、c+h、s+h 的笔顺来写。</p>
+      </aside>
+
+      <section class="stage-card">
+        <div class="stage-head">
+          <div class="big-letter" id="curLetter">a</div>
+          <div class="meta">
+            <span class="badge zone" id="curZone">中格</span>
+            <span class="badge count" id="curCount">2 笔</span>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage" id="stage">
+            <svg id="board" viewBox="0 0 300 400" aria-label="四线三格"></svg>
+            <canvas id="traceCanvas"></canvas>
+          </div>
+        </div>
+        <div class="tip" id="curTip"></div>
+        <ol class="stroke-list" id="strokeList"></ol>
+        <div class="controls">
+          <button class="btn primary" id="btnPlay" type="button">▶ 播放笔顺</button>
+          <button class="btn ghost" id="btnTrace" type="button">✏️ 描红</button>
+          <button class="btn ghost" id="btnClear" type="button">🧽 清空</button>
+          <button class="btn ghost" id="btnVideo" type="button">🎬 看视频</button>
+          <button class="btn ghost" id="btnPrint" type="button">🖨️ 打印字帖</button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= 前后鼻音 ================= -->
+  <section class="tab-pane" id="tab-nasal">
+    <div class="tips">
+      <div class="tip-row"><span class="tag front">前鼻音 -n</span><span><b>an、en、in、un、ün</b>：读完时<b>舌尖抵住上齿龈</b>，嘴巴收得扁一点，声音短而轻。</span></div>
+      <div class="tip-row"><span class="tag back">后鼻音 -ng</span><span><b>ang、eng、ing、ong</b>：读完时<b>舌根后缩抵住软腭</b>，嘴巴张开一些，声音更响亮、拖得长一点。</span></div>
+      <div class="tip-row"><span class="tag front">小窍门</span><span>读“船 chuán”时舌尖往前顶；读“床 chuáng”时舌头往后缩，感受喉咙后面的振动。先听对比，再来闯关！</span></div>
+    </div>
+
+    <div class="nasal-tabs">
+      <button class="sub-tab active" data-sub="compare" type="button">🎧 对比听</button>
+      <button class="sub-tab" data-sub="quiz" type="button">🎮 闯关练习</button>
+    </div>
+
+    <div class="drill-pane" data-sub="compare" id="sub-compare">
+      <div id="compareList"></div>
+    </div>
+
+    <div class="drill-pane" data-sub="quiz" id="sub-quiz" style="display:none">
+      <div class="quiz-card" id="quizCard"></div>
+    </div>
+  </section>
+
+  <!-- ================= 易混读音 ================= -->
+  <section class="tab-pane" id="tab-confuse">
+    <div class="tips">
+      <div class="tip-row"><span class="tag front">平舌音 z c s</span><span>舌尖<b>平放</b>，轻轻抵住下门牙背：“早 zǎo、草 cǎo、四 sì”。</span></div>
+      <div class="tip-row"><span class="tag back">翘舌音 zh ch sh</span><span>舌尖<b>翘起来</b>，抵住上颚前部：“找 zhǎo、吵 chǎo、是 shì”。</span></div>
+      <div class="tip-row"><span class="tag front">鼻音 n · 边音 l</span><span><b>n</b> 气流从鼻子出（捏住鼻子读不出“牛”）；<b>l</b> 舌尖抵上齿龈，气流从舌头两边出来（“流 liú”）。</span></div>
+      <div class="tip-row"><span class="tag front">韵母顺序</span><span><b>ei / ie、ui / iu</b> 看清字母先后：杯 bēi / 别 bié；对 duì / 丢 diū。</span></div>
+      <div class="tip-row"><span class="tag back">ü 和 u</span><span><b>ü</b> 嘴唇撮圆像吹口哨（绿 lǜ、女 nǚ）；<b>u</b> 嘴唇收圆向前（路 lù、努 nǔ）。</span></div>
+    </div>
+
+    <div class="nasal-tabs">
+      <button class="sub-tab active" data-sub="compare" type="button">🎧 对比听</button>
+      <button class="sub-tab" data-sub="quiz" type="button">🎮 闯关练习</button>
+    </div>
+
+    <div class="drill-pane" data-sub="compare" id="confuse-compare">
+      <div id="confuseCompareList"></div>
+    </div>
+
+    <div class="drill-pane" data-sub="quiz" id="confuse-quiz" style="display:none">
+      <div class="quiz-card" id="confuseQuizCard"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 视频弹层 -->
+<div class="modal" id="videoModal">
+  <div class="modal-box">
+    <button class="modal-close" id="videoClose" type="button">✕</button>
+    <video id="letterVideo" controls playsinline preload="metadata"></video>
+  </div>
+</div>
+
+<div id="printSheet"></div>
+
+<script src="letters.js"></script>
+<script>
+(function(){
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* =========================================================
+     顶部大 Tab
+     ========================================================= */
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
+      if (btn.dataset.tab === 'nasal') { stopNarration(); }
+      else { stopNarration(); }
+    });
+  });
+
+  /* =========================================================
+     笔顺描红
+     ========================================================= */
+  const board = $('#board');
+  const stage = $('#stage');
+  const pen = document.createElementNS(NS, 'circle');
+  let curLetter = LETTERS[0];
+  let curPaths = [], curGhosts = [], curBadges = [], curChips = [];
+  let animToken = 0;
+
+  function mk(tag, attrs, text){
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  // 选择字母按钮
+  const gridYunmu = $('#gridYunmu'), gridShengmu = $('#gridShengmu');
+  LETTERS.forEach((l, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'letter-btn';
+    b.dataset.id = l.id;
+    b.textContent = l.id;
+    b.addEventListener('click', () => selectLetter(l.id));
+    (l.group === '单韵母' ? gridYunmu : gridShengmu).appendChild(b);
+  });
+
+  function selectLetter(id){
+    curLetter = LETTERS.find(l => l.id === id);
+    stopAnim();
+    exitTraceMode(true);
+    clearCanvas();
+    buildBoard(curLetter);
+    showModel();
+    document.querySelectorAll('.letter-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+    $('#curLetter').textContent = curLetter.id;
+    $('#curZone').textContent = curLetter.zone;
+    $('#curCount').textContent = curLetter.strokes.length + ' 笔';
+    $('#curTip').textContent = curLetter.tip;
+    const list = $('#strokeList');
+    list.innerHTML = '';
+    curChips = curLetter.strokes.map((s, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="nm"></span>';
+      li.querySelector('.nm').textContent = s.name;
+      list.appendChild(li);
+      return li;
+    });
+  }
+
+  function buildBoard(letter){
+    board.innerHTML = '';
+    curPaths = []; curGhosts = []; curBadges = [];
+    // 四线三格
+    [50,150,250,350].forEach(y => {
+      board.appendChild(mk('line', {x1:14, y1:y, x2:286, y2:y, stroke:'#F3A9A5', 'stroke-width':2.5, 'stroke-linecap':'round'}));
+    });
+    const ghostG = mk('g', {});
+    const modelG = mk('g', {});
+    const badgeLayer = mk('g', {});
+    letter.strokes.forEach(s => {
+      const gp = mk('path', {d:s.d, class:'ghost'});
+      ghostG.appendChild(gp);
+      curGhosts.push(gp);
+    });
+    letter.strokes.forEach((s, i) => {
+      const p = mk('path', {d:s.d, class:'model-stroke'});
+      modelG.appendChild(p);
+      curPaths.push(p);
+      const len = p.getTotalLength();
+      // 起点编号
+      const pt = p.getPointAtLength(0);
+      let bx, by;
+      if (len < 30) { bx = pt.x + 24; by = pt.y + 6; }
+      else { bx = pt.x - 18; by = pt.y - 10; }
+      bx = Math.max(18, Math.min(282, bx));
+      by = Math.max(18, Math.min(382, by));
+      const wrap = mk('g', {transform:'translate(' + bx + ' ' + by + ')'});
+      const bg = mk('g', {class:'badge-g'});
+      bg.appendChild(mk('circle', {class:'dot', r:11, cx:0, cy:0}));
+      bg.appendChild(mk('text', {class:'num', x:0, y:0.5, 'text-anchor':'middle', 'dominant-baseline':'central'}, String(i + 1)));
+      wrap.appendChild(bg);
+      badgeLayer.appendChild(wrap);
+      curBadges.push(bg);
+    });
+    board.appendChild(ghostG);
+    board.appendChild(modelG);
+    board.appendChild(badgeLayer);
+    pen.setAttribute('r', 9);
+    pen.setAttribute('fill', '#FF7A59');
+    pen.setAttribute('stroke', '#fff');
+    pen.setAttribute('stroke-width', 3);
+    pen.style.opacity = 0;
+    pen.style.pointerEvents = 'none';
+    board.appendChild(pen);
+  }
+
+  function showModel(){
+    curPaths.forEach(p => {
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = 0;
+      p.style.opacity = 1;
+    });
+    curBadges.forEach(b => b.classList.add('show'));
+    curChips.forEach(c => { c.classList.remove('active'); c.classList.add('done'); });
+    pen.style.opacity = 0;
+  }
+
+  function resetForPlay(){
+    curPaths.forEach(p => {
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = len;
+      p.style.opacity = 0;
+    });
+    curBadges.forEach(b => b.classList.remove('show'));
+    curChips.forEach(c => c.classList.remove('active','done'));
+    pen.style.opacity = 0;
+  }
+
+  function stopAnim(){
+    animToken++;
+    pen.style.opacity = 0;
+    const btn = $('#btnPlay');
+    if (btn) { btn.disabled = false; btn.textContent = '▶ 播放笔顺'; }
+    curChips.forEach(c => c.classList.remove('active'));
+  }
+
+  async function playStrokes(){
+    if (stage.classList.contains('tracing')) exitTraceMode(true);
+    const token = ++animToken;
+    resetForPlay();
+    const btn = $('#btnPlay');
+    btn.disabled = true;
+    btn.textContent = '正在播放…';
+    await sleep(280);
+    if (token !== animToken) { btn.disabled = false; btn.textContent = '▶ 播放笔顺'; return; }
+
+    for (let i = 0; i < curPaths.length; i++){
+      if (token !== animToken) return;
+      const p = curPaths[i];
+      const len = p.getTotalLength();
+      const dur = Math.max(520, len * 3.4);
+      p.style.opacity = 1;
+      curChips[i].classList.add('active');
+      const start = performance.now();
+      await new Promise(resolve => {
+        function frame(now){
+          if (token !== animToken) { resolve(); return; }
+          const t = Math.min(1, (now - start) / dur);
+          p.style.strokeDashoffset = len * (1 - t);
+          const pt = p.getPointAtLength(len * t);
+          pen.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ')');
+          pen.style.opacity = 1;
+          if (t < 1) requestAnimationFrame(frame); else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+      if (token !== animToken) return;
+      p.style.strokeDashoffset = 0;
+      pen.style.opacity = 0;
+      curBadges[i].classList.add('show');
+      curChips[i].classList.remove('active');
+      curChips[i].classList.add('done');
+      await sleep(280);
+    }
+    if (token !== animToken) return;
+    btn.disabled = false;
+    btn.textContent = '▶ 再播放一遍';
+  }
+
+  $('#btnPlay').addEventListener('click', playStrokes);
+
+  /* ---- 描红画布 ---- */
+  const canvas = $('#traceCanvas');
+  const ctx = canvas.getContext('2d');
+  let strokesDrawn = [];
+  let drawingStroke = null;
+  let canvasReady = false;
+
+  function sizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvasReady = true;
+    redrawCanvas();
+  }
+
+  function redrawCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 99, 71, .82)';
+    ctx.lineWidth = Math.max(10, rect.width * 0.036);
+    strokesDrawn.forEach(st => {
+      if (st.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(st[0].x, st[0].y);
+      for (let i = 1; i < st.length; i++) ctx.lineTo(st[i].x, st[i].y);
+      ctx.stroke();
+    });
+  }
+
+  function clearCanvas(){
+    strokesDrawn = [];
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width || canvas.width, rect.height || canvas.height);
+  }
+
+  function canvasPoint(e){
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!stage.classList.contains('tracing')) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    drawingStroke = [canvasPoint(e)];
+    strokesDrawn.push(drawingStroke);
+    redrawCanvas();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drawingStroke) return;
+    e.preventDefault();
+    const pt = canvasPoint(e);
+    const last = drawingStroke[drawingStroke.length - 1];
+    if (Math.hypot(pt.x - last.x, pt.y - last.y) < 1.5) return;
+    drawingStroke.push(pt);
+    // 只增量画这一段
+    const rect = canvas.getBoundingClientRect();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 99, 71, .82)';
+    ctx.lineWidth = Math.max(10, rect.width * 0.036);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+  });
+  function endStroke(e){
+    if (!drawingStroke) return;
+    if (e && e.pointerId !== undefined) { try { canvas.releasePointerCapture(e.pointerId); } catch(_){} }
+    drawingStroke = null;
+  }
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  function enterTraceMode(){
+    stopAnim();
+    $('#btnTrace').classList.add('on');
+    stage.classList.add('tracing');
+    sizeCanvas();
+  }
+  function exitTraceMode(silent){
+    stage.classList.remove('tracing');
+    $('#btnTrace').classList.remove('on');
+    if (!silent) { /* 保留画布内容 */ }
+    if (!silent) showModel();
+  }
+  $('#btnTrace').addEventListener('click', () => {
+    if (stage.classList.contains('tracing')) exitTraceMode(false);
+    else enterTraceMode();
+  });
+  $('#btnClear').addEventListener('click', () => { clearCanvas(); });
+
+  window.addEventListener('resize', () => {
+    if (stage.classList.contains('tracing')) sizeCanvas();
+  });
+
+  /* ---- 看视频 ---- */
+  const videoModal = $('#videoModal');
+  const letterVideo = $('#letterVideo');
+  $('#btnVideo').addEventListener('click', () => {
+    letterVideo.src = 'videos/' + (curLetter.id === 'ü' ? 'v' : curLetter.id) + '.mp4';
+    videoModal.classList.add('open');
+    letterVideo.play().catch(() => {});
+  });
+  function closeVideo(){
+    videoModal.classList.remove('open');
+    letterVideo.pause();
+    letterVideo.removeAttribute('src');
+    letterVideo.load();
+  }
+  $('#videoClose').addEventListener('click', closeVideo);
+  videoModal.addEventListener('click', e => { if (e.target === videoModal) closeVideo(); });
+
+  /* ---- 打印描红字帖 ---- */
+  function boardSVGString(letter){
+    let s = '<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">';
+    [50,150,250,350].forEach(y => {
+      s += '<line x1="14" y1="' + y + '" x2="286" y2="' + y + '" stroke="#F3A9A5" stroke-width="2.5" stroke-linecap="round"/>';
+    });
+    letter.strokes.forEach(st => {
+      s += '<path d="' + st.d + '" fill="none" stroke="#F7BDB6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    s += '</svg>';
+    return s;
+  }
+  $('#btnPrint').addEventListener('click', () => {
+    const sheet = $('#printSheet');
+    const cells = [];
+    for (let i = 0; i < 8; i++) cells.push('<div class="print-cell">' + boardSVGString(curLetter) + '</div>');
+    sheet.innerHTML =
+      '<h2>拼音描红字帖 · ' + curLetter.id + '</h2>' +
+      '<div class="print-info"><span>姓名：________________</span><span>日期：________________</span></div>' +
+      '<div class="print-grid">' + cells.join('') + '</div>';
+    window.print();
+  });
+
+  /* =========================================================
+     听辨模块公用：音频 & 单词卡
+     ========================================================= */
+  let currentAudio = null;
+  function stopNarration(){
+    if (currentAudio) { try { currentAudio.pause(); } catch(_){} }
+  }
+  function playSlug(slug, slow, buttonEl){
+    if (currentAudio) { try { currentAudio.pause(); } catch(_){} }
+    const a = new Audio('audio/' + slug + '.m4a');
+    a.playbackRate = slow ? 0.72 : 1;
+    currentAudio = a;
+    if (buttonEl) {
+      buttonEl.classList.add('playing');
+      a.addEventListener('ended', () => buttonEl.classList.remove('playing'));
+      a.addEventListener('error', () => buttonEl.classList.remove('playing'));
+    }
+    a.play().catch(() => {});
+    return a;
+  }
+  function pyHTML(w){
+    return w.hl === 'onset'
+      ? '<span class="fin">' + w.pre + '</span><span class="pre">' + w.fin + '</span>'
+      : '<span class="pre">' + w.pre + '</span><span class="fin">' + w.fin + '</span>';
+  }
+  function tagOf(w){
+    return w.tag || (w.type === 'front' ? '前鼻音 -n' : '后鼻音 -ng');
+  }
+  function sideOf(w){ return w.type || w.side; }
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  /* ---- 子 Tab（每个听辨模块各自独立） ---- */
+  document.querySelectorAll('.sub-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pane = btn.closest('.tab-pane');
+      pane.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b === btn));
+      pane.querySelectorAll('.drill-pane').forEach(p => {
+        p.style.display = p.dataset.sub === btn.dataset.sub ? '' : 'none';
+      });
+      stopNarration();
+    });
+  });
+
+  /* =========================================================
+     通用听辨模块：对比听 + 闯关练习
+     ========================================================= */
+  function createDrill(cfg){
+    const listEl = cfg.listEl;
+    const quizEl = cfg.quizEl;
+    const pairs = [];
+    cfg.groups.forEach(g => g.pairs.forEach(p => {
+      if (!p[0].side) p[0].side = 'front';
+      if (!p[1].side) p[1].side = 'back';
+      pairs.push(p);
+    }));
+    const modes = cfg.modes;
+    const QUIZ_LEN = Math.min(10, pairs.length);
+
+    /* ---- 对比听 ---- */
+    let slow = false;
+    function wordButtonHTML(w){
+      return '<button type="button" class="word ' + sideOf(w) + '" data-slug="' + w.slug + '">' +
+        '<span class="speaker">🔊</span>' +
+        '<span class="hanzi">' + w.h + '</span>' +
+        '<span class="py">' + pyHTML(w) + '</span>' +
+        '<span class="tagline">' + tagOf(w) + '</span>' +
+        '</button>';
+    }
+    function renderCompare(){
+      listEl.innerHTML = '<div style="display:flex; align-items:center; margin:-4px 0 12px;"><label class="slow-toggle"><input type="checkbox" class="slow-cb"> 🐢 慢速播放</label></div>';
+      cfg.groups.forEach(g => {
+        const div = document.createElement('div');
+        div.className = 'pair-group';
+        div.innerHTML = '<h3><span class="fname">' + g.title + '</span> <span style="font-size:13px;color:var(--muted);font-weight:600;">点击卡片听发音</span></h3>' +
+          '<div class="pairs-grid">' + g.pairs.map(p => '<div class="pair">' + wordButtonHTML(p[0]) + wordButtonHTML(p[1]) + '</div>').join('') + '</div>';
+        listEl.appendChild(div);
+      });
+      listEl.addEventListener('click', e => {
+        const card = e.target.closest('.word');
+        if (!card) return;
+        playSlug(card.dataset.slug, slow, card);
+      });
+      const cb = listEl.querySelector('.slow-cb');
+      cb.addEventListener('change', () => { slow = cb.checked; });
+    }
+    renderCompare();
+
+    /* ---- 闯关练习 ---- */
+    let quiz = null;
+
+    function renderModeSelect(){
+      stopNarration();
+      quiz = null;
+      quizEl.innerHTML =
+        '<div style="font-size:20px;font-weight:800;margin-bottom:16px;">选一种玩法开始闯关 🎯</div>' +
+        '<div class="mode-cards">' +
+        modes.map(m =>
+          '<button type="button" class="mode-card" data-mode="' + m.id + '">' +
+          '  <span class="emoji">' + m.emoji + '</span>' +
+          '  <span class="title">' + m.title + '</span>' +
+          '  <span class="desc">' + m.desc + '</span>' +
+          '</button>').join('') +
+        '</div>';
+      quizEl.querySelectorAll('.mode-card').forEach(c => c.addEventListener('click', () => startQuiz(c.dataset.mode)));
+    }
+
+    function startQuiz(modeId){
+      const mode = modes.find(m => m.id === modeId);
+      const chosen = shuffle(pairs.map((_, i) => i)).slice(0, QUIZ_LEN);
+      const questions = chosen.map(i => {
+        const pair = pairs[i];
+        const target = Math.random() < 0.5 ? pair[0] : pair[1];
+        return { pair, target, options: shuffle(pair) };
+      });
+      quiz = { mode, questions, idx: 0, score: 0, answered: false };
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      stopNarration();
+      quiz.answered = false;
+      const q = quiz.questions[quiz.idx];
+      const total = quiz.questions.length;
+      const choicesHTML = quiz.mode.choices(q).map(c =>
+        '<button type="button" class="choice ' + (c.cls || '') + '" data-val="' + c.val + '">' + c.html + '</button>'
+      ).join('');
+      quizEl.innerHTML =
+        '<div class="quiz-top"><span>第 ' + (quiz.idx + 1) + ' / ' + total + ' 题</span><span class="score">⭐ 得分 ' + quiz.score + '</span></div>' +
+        '<div class="progress"><i style="width:' + (quiz.idx / total * 100) + '%"></i></div>' +
+        '<div style="font-size:15px;color:var(--muted);font-weight:700;">🔊 点喇叭听一听</div>' +
+        '<button type="button" class="play-big" id="quizPlay" aria-label="播放发音">🔊</button>' +
+        '<div class="play-sub"><button type="button" class="btn ghost small" id="quizSlow">🐢 慢速再听</button></div>' +
+        '<div class="prompt">' + quiz.mode.prompt + '</div>' +
+        '<div class="choices">' + choicesHTML + '</div>' +
+        '<div class="feedback hidden" id="quizFeedback"></div>';
+      const playBtn = quizEl.querySelector('#quizPlay');
+      playBtn.addEventListener('click', () => {
+        playSlug(q.target.slug, false);
+        playBtn.classList.remove('playing'); void playBtn.offsetWidth; playBtn.classList.add('playing');
+      });
+      quizEl.querySelector('#quizSlow').addEventListener('click', () => {
+        playBtn.classList.remove('playing'); void playBtn.offsetWidth; playBtn.classList.add('playing');
+        playSlug(q.target.slug, true);
+      });
+      quizEl.querySelectorAll('.choice').forEach(c => c.addEventListener('click', () => answerQuestion(c)));
+      playSlug(q.target.slug, false);
+      playBtn.classList.add('playing');
+    }
+
+    function answerQuestion(btn){
+      if (quiz.answered) return;
+      quiz.answered = true;
+      const q = quiz.questions[quiz.idx];
+      const correctVal = quiz.mode.correctVal(q);
+      const ok = btn.dataset.val === correctVal;
+      if (ok) quiz.score++;
+      quizEl.querySelectorAll('.choice').forEach(c => {
+        c.disabled = true;
+        if (c.dataset.val === correctVal) c.classList.add('correct');
+        else if (c === btn) c.classList.add('wrong');
+      });
+      const other = q.pair[0].slug === q.target.slug ? q.pair[1] : q.pair[0];
+      const fb = quizEl.querySelector('#quizFeedback');
+      fb.classList.remove('hidden');
+      fb.innerHTML =
+        '<div class="verdict ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '✅ 答对啦！' : '❌ 再听听看～') + '</div>' +
+        '<div class="answer-word">' +
+        '  <span class="hanzi">' + q.target.h + '</span>' +
+        '  <span class="py">' + pyHTML(q.target) + ' <span class="py-full">' + q.target.py + '</span></span>' +
+        '  <span class="tag ' + sideOf(q.target) + '">' + tagOf(q.target) + '</span>' +
+        '</div>' +
+        '<div class="compare-btns">' +
+        '  <button type="button" class="btn ghost small" data-pair-slug="' + q.target.slug + '">🔊 再听 ' + q.target.h + '</button>' +
+        '  <button type="button" class="btn ghost small" data-pair-slug="' + other.slug + '">🔊 对比 ' + other.h + '</button>' +
+        '</div>' +
+        '<div style="margin-top:14px;"><button type="button" class="btn primary" id="quizNext">' + (quiz.idx + 1 < quiz.questions.length ? '下一题 →' : '看成绩 🏆') + '</button></div>';
+      fb.querySelectorAll('[data-pair-slug]').forEach(b => b.addEventListener('click', () => playSlug(b.dataset.pairSlug, false)));
+      fb.querySelector('#quizNext').addEventListener('click', () => {
+        quiz.idx++;
+        if (quiz.idx < quiz.questions.length) renderQuestion();
+        else renderResult();
+      });
+    }
+
+    function renderResult(){
+      stopNarration();
+      const score = quiz.score, total = quiz.questions.length;
+      const stars = score >= 9 ? 3 : score >= 7 ? 2 : 1;
+      const msg = score >= 9 ? '太厉害了，你是拼音小达人！' : score >= 7 ? '很不错！再练一练就更棒啦～' : '别着急，多听几遍对比发音，再来一次！';
+      quizEl.innerHTML =
+        '<div style="font-size:34px;margin-top:6px;">🏆</div>' +
+        '<div class="result-score">你答对了 ' + score + ' / ' + total + ' 题</div>' +
+        '<div class="result-stars">' + '⭐'.repeat(stars) + '☆'.repeat(3 - stars) + '</div>' +
+        '<div class="result-msg">' + msg + '</div>' +
+        '<div class="controls">' +
+        '  <button type="button" class="btn primary" id="againBtn">🔁 再来一轮</button>' +
+        '  <button type="button" class="btn ghost" id="modeBtn">换一种玩法</button>' +
+        '</div>';
+      quizEl.querySelector('#againBtn').addEventListener('click', () => startQuiz(quiz.mode.id));
+      quizEl.querySelector('#modeBtn').addEventListener('click', renderModeSelect);
+    }
+
+    renderModeSelect();
+  }
+
+  /* =========================================================
+     前后鼻音 · 数据
+     ========================================================= */
+  // 每两行为一对：[前鼻音, 后鼻音]
+  const NASAL_WORDS = [
+    // an / ang
+    {h:'安', py:'ān', pre:'', fin:'ān', slug:'an1', type:'front', group:'an-ang'},
+    {h:'昂', py:'áng', pre:'', fin:'áng', slug:'ang2', type:'back', group:'an-ang'},
+    {h:'班', py:'bān', pre:'b', fin:'ān', slug:'ban1', type:'front', group:'an-ang'},
+    {h:'帮', py:'bāng', pre:'b', fin:'āng', slug:'bang1', type:'back', group:'an-ang'},
+    {h:'半', py:'bàn', pre:'b', fin:'àn', slug:'ban4', type:'front', group:'an-ang'},
+    {h:'棒', py:'bàng', pre:'b', fin:'àng', slug:'bang4', type:'back', group:'an-ang'},
+    {h:'蓝', py:'lán', pre:'l', fin:'án', slug:'lan2', type:'front', group:'an-ang'},
+    {h:'狼', py:'láng', pre:'l', fin:'áng', slug:'lang2', type:'back', group:'an-ang'},
+    {h:'山', py:'shān', pre:'sh', fin:'ān', slug:'shan1', type:'front', group:'an-ang'},
+    {h:'伤', py:'shāng', pre:'sh', fin:'āng', slug:'shang1', type:'back', group:'an-ang'},
+    {h:'敢', py:'gǎn', pre:'g', fin:'ǎn', slug:'gan3', type:'front', group:'an-ang'},
+    {h:'港', py:'gǎng', pre:'g', fin:'ǎng', slug:'gang3', type:'back', group:'an-ang'},
+    // en / eng
+    {h:'盆', py:'pén', pre:'p', fin:'én', slug:'pen2', type:'front', group:'en-eng'},
+    {h:'朋', py:'péng', pre:'p', fin:'éng', slug:'peng2', type:'back', group:'en-eng'},
+    {h:'分', py:'fēn', pre:'f', fin:'ēn', slug:'fen1', type:'front', group:'en-eng'},
+    {h:'风', py:'fēng', pre:'f', fin:'ēng', slug:'feng1', type:'back', group:'en-eng'},
+    {h:'真', py:'zhēn', pre:'zh', fin:'ēn', slug:'zhen1', type:'front', group:'en-eng'},
+    {h:'争', py:'zhēng', pre:'zh', fin:'ēng', slug:'zheng1', type:'back', group:'en-eng'},
+    {h:'身', py:'shēn', pre:'sh', fin:'ēn', slug:'shen1', type:'front', group:'en-eng'},
+    {h:'生', py:'shēng', pre:'sh', fin:'ēng', slug:'sheng1', type:'back', group:'en-eng'},
+    {h:'陈', py:'chén', pre:'ch', fin:'én', slug:'chen2', type:'front', group:'en-eng'},
+    {h:'成', py:'chéng', pre:'ch', fin:'éng', slug:'cheng2', type:'back', group:'en-eng'},
+    // in / ing
+    {h:'心', py:'xīn', pre:'x', fin:'īn', slug:'xin1', type:'front', group:'in-ing'},
+    {h:'星', py:'xīng', pre:'x', fin:'īng', slug:'xing1', type:'back', group:'in-ing'},
+    {h:'金', py:'jīn', pre:'j', fin:'īn', slug:'jin1', type:'front', group:'in-ing'},
+    {h:'京', py:'jīng', pre:'j', fin:'īng', slug:'jing1', type:'back', group:'in-ing'},
+    {h:'林', py:'lín', pre:'l', fin:'ín', slug:'lin2', type:'front', group:'in-ing'},
+    {h:'铃', py:'líng', pre:'l', fin:'íng', slug:'ling2', type:'back', group:'in-ing'},
+    {h:'民', py:'mín', pre:'m', fin:'ín', slug:'min2', type:'front', group:'in-ing'},
+    {h:'明', py:'míng', pre:'m', fin:'íng', slug:'ming2', type:'back', group:'in-ing'},
+    {h:'亲', py:'qīn', pre:'q', fin:'īn', slug:'qin1', type:'front', group:'in-ing'},
+    {h:'清', py:'qīng', pre:'q', fin:'īng', slug:'qing1', type:'back', group:'in-ing'},
+    {h:'音', py:'yīn', pre:'y', fin:'īn', slug:'yin1', type:'front', group:'in-ing'},
+    {h:'英', py:'yīng', pre:'y', fin:'īng', slug:'ying1', type:'back', group:'in-ing'},
+    {h:'近', py:'jìn', pre:'j', fin:'ìn', slug:'jin4', type:'front', group:'in-ing'},
+    {h:'静', py:'jìng', pre:'j', fin:'ìng', slug:'jing4', type:'back', group:'in-ing'},
+    {h:'拼', py:'pīn', pre:'p', fin:'īn', slug:'pin1', type:'front', group:'in-ing'},
+    {h:'平', py:'píng', pre:'p', fin:'íng', slug:'ping2', type:'back', group:'in-ing'},
+    // uan / uang
+    {h:'船', py:'chuán', pre:'ch', fin:'uán', slug:'chuan2', type:'front', group:'uan-uang'},
+    {h:'床', py:'chuáng', pre:'ch', fin:'uáng', slug:'chuang2', type:'back', group:'uan-uang'},
+    {h:'关', py:'guān', pre:'g', fin:'uān', slug:'guan1', type:'front', group:'uan-uang'},
+    {h:'光', py:'guāng', pre:'g', fin:'uāng', slug:'guang1', type:'back', group:'uan-uang'},
+    {h:'碗', py:'wǎn', pre:'w', fin:'ǎn', slug:'wan3', type:'front', group:'uan-uang'},
+    {h:'网', py:'wǎng', pre:'w', fin:'ǎng', slug:'wang3', type:'back', group:'uan-uang'},
+    {h:'环', py:'huán', pre:'h', fin:'uán', slug:'huan2', type:'front', group:'uan-uang'},
+    {h:'黄', py:'huáng', pre:'h', fin:'uáng', slug:'huang2', type:'back', group:'uan-uang'},
+    // un / ong
+    {h:'轮', py:'lún', pre:'l', fin:'ún', slug:'lun2', type:'front', group:'un-ong'},
+    {h:'龙', py:'lóng', pre:'l', fin:'óng', slug:'long2', type:'back', group:'un-ong'},
+    {h:'春', py:'chūn', pre:'ch', fin:'ūn', slug:'chun1', type:'front', group:'un-ong'},
+    {h:'冲', py:'chōng', pre:'ch', fin:'ōng', slug:'chong1', type:'back', group:'un-ong'}
+  ];
+  const NASAL_PAIRS = [];
+  for (let i = 0; i < NASAL_WORDS.length; i += 2) NASAL_PAIRS.push([NASAL_WORDS[i], NASAL_WORDS[i+1]]);
+  const NASAL_GROUPS = [
+    {key:'an-ang', title:'an / ang'},
+    {key:'en-eng', title:'en / eng'},
+    {key:'in-ing', title:'in / ing'},
+    {key:'uan-uang', title:'uan / uang'},
+    {key:'un-ong', title:'un / ong'}
+  ].map(g => ({ key:g.key, title:g.title, pairs: NASAL_PAIRS.filter(p => p[0].group === g.key) }));
+
+  /* =========================================================
+     易混读音 · 数据
+     ========================================================= */
+  // W(汉字, 声母/前缀, 带调韵母, 音频slug, 高亮位置('onset'|'final'), 标签)
+  function W(h, pre, fin, slug, hl, tag){
+    return { h, pre, fin, py: pre + fin, slug, hl: hl || 'final', tag };
+  }
+  const CONFUSE_GROUPS = [
+    { key:'z-zh', title:'z / zh（平舌音 · 翘舌音）', pairs:[
+      [W('早','z','ǎo','zao3','onset','平舌音 z'), W('找','zh','ǎo','zhao3','onset','翘舌音 zh')],
+      [W('子','z','ǐ','zi3','onset','平舌音 z'), W('纸','zh','ǐ','zhi3','onset','翘舌音 zh')],
+      [W('灾','z','āi','zai1','onset','平舌音 z'), W('摘','zh','āi','zhai1','onset','翘舌音 zh')],
+      [W('赞','z','àn','zan4','onset','平舌音 z'), W('站','zh','àn','zhan4','onset','翘舌音 zh')],
+      [W('造','z','ào','zao4','onset','平舌音 z'), W('照','zh','ào','zhao4','onset','翘舌音 zh')]
+    ]},
+    { key:'c-ch', title:'c / ch（平舌音 · 翘舌音）', pairs:[
+      [W('擦','c','ā','ca1','onset','平舌音 c'), W('插','ch','ā','cha1','onset','翘舌音 ch')],
+      [W('粗','c','ū','cu1','onset','平舌音 c'), W('出','ch','ū','chu1','onset','翘舌音 ch')],
+      [W('菜','c','ài','cai4','onset','平舌音 c'), W('柴','ch','ái','chai2','onset','翘舌音 ch')],
+      [W('草','c','ǎo','cao3','onset','平舌音 c'), W('吵','ch','ǎo','chao3','onset','翘舌音 ch')],
+      [W('村','c','ūn','cun1','onset','平舌音 c'), W('春','ch','ūn','chun1','onset','翘舌音 ch')],
+      [W('层','c','éng','ceng2','onset','平舌音 c'), W('成','ch','éng','cheng2','onset','翘舌音 ch')],
+      [W('从','c','óng','cong2','onset','平舌音 c'), W('虫','ch','óng','chong2','onset','翘舌音 ch')]
+    ]},
+    { key:'s-sh', title:'s / sh（平舌音 · 翘舌音）', pairs:[
+      [W('三','s','ān','san1','onset','平舌音 s'), W('山','sh','ān','shan1','onset','翘舌音 sh')],
+      [W('四','s','ì','si4','onset','平舌音 s'), W('是','sh','ì','shi4','onset','翘舌音 sh')],
+      [W('伞','s','ǎn','san3','onset','平舌音 s'), W('闪','sh','ǎn','shan3','onset','翘舌音 sh')],
+      [W('苏','s','ū','su1','onset','平舌音 s'), W('书','sh','ū','shu1','onset','翘舌音 sh')],
+      [W('岁','s','uì','sui4','onset','平舌音 s'), W('睡','sh','uì','shui4','onset','翘舌音 sh')],
+      [W('森','s','ēn','sen1','onset','平舌音 s'), W('深','sh','ēn','shen1','onset','翘舌音 sh')]
+    ]},
+    { key:'n-l', title:'n / l（鼻音 · 边音）', pairs:[
+      [W('牛','n','iú','niu2','onset','鼻音 n'), W('流','l','iú','liu2','onset','边音 l')],
+      [W('年','n','ián','nian2','onset','鼻音 n'), W('连','l','ián','lian2','onset','边音 l')],
+      [W('脑','n','ǎo','nao3','onset','鼻音 n'), W('老','l','ǎo','lao3','onset','边音 l')],
+      [W('南','n','án','nan2','onset','鼻音 n'), W('蓝','l','án','lan2','onset','边音 l')],
+      [W('你','n','ǐ','ni3','onset','鼻音 n'), W('里','l','ǐ','li3','onset','边音 l')],
+      [W('农','n','óng','nong2','onset','鼻音 n'), W('龙','l','óng','long2','onset','边音 l')],
+      [W('内','n','èi','nei4','onset','鼻音 n'), W('泪','l','èi','lei4','onset','边音 l')],
+      [W('那','n','à','na4','onset','鼻音 n'), W('辣','l','à','la4','onset','边音 l')]
+    ]},
+    { key:'ei-ie', title:'ei / ie（韵母顺序）', pairs:[
+      [W('杯','b','ēi','bei1','final','韵母 ei'), W('别','b','ié','bie2','final','韵母 ie')],
+      [W('妹','m','èi','mei4','final','韵母 ei'), W('灭','m','iè','mie4','final','韵母 ie')],
+      [W('陪','p','éi','pei2','final','韵母 ei'), W('撇','p','iě','pie3','final','韵母 ie')],
+      [W('类','l','èi','lei4','final','韵母 ei'), W('烈','l','iè','lie4','final','韵母 ie')]
+    ]},
+    { key:'ui-iu', title:'ui / iu（韵母顺序）', pairs:[
+      [W('对','d','uì','dui4','final','韵母 ui'), W('丢','d','iū','diu1','final','韵母 iu')]
+    ]},
+    { key:'ü-u', title:'ü / u（撮口与合口）', pairs:[
+      [W('绿','l','ǜ','lv4','final','韵母 ü'), W('路','l','ù','lu4','final','韵母 u')],
+      [W('女','n','ǚ','nv3','final','韵母 ü'), W('努','n','ǔ','nu3','final','韵母 u')],
+      [W('驴','l','ǘ','lv2','final','韵母 ü'), W('炉','l','ú','lu2','final','韵母 u')]
+    ]}
+  ];
+
+  /* =========================================================
+     模块实例
+     ========================================================= */
+  createDrill({
+    listEl: document.getElementById('compareList'),
+    quizEl: document.getElementById('quizCard'),
+    groups: NASAL_GROUPS,
+    modes: [
+      {
+        id:'type', emoji:'🧐', title:'听音分前后', desc:'听一听，判断它是前鼻音还是后鼻音',
+        prompt:'听到的是前鼻音还是后鼻音？',
+        choices: () => [
+          { val:'front', html:'前鼻音<span class="choice-sub">-n 结尾 · 舌尖抵上齿龈</span>' },
+          { val:'back', html:'后鼻音<span class="choice-sub">-ng 结尾 · 舌根后缩</span>' }
+        ],
+        correctVal: q => q.target.type
+      },
+      {
+        id:'pick', emoji:'👂', title:'听音选字', desc:'听一听，从两个汉字中选出听到的那一个',
+        prompt:'听到的是哪一个字？',
+        choices: q => q.options.map(w => ({ val:w.slug, cls:'hanzi-choice', html:w.h })),
+        correctVal: q => q.target.slug
+      }
+    ]
+  });
+
+  createDrill({
+    listEl: document.getElementById('confuseCompareList'),
+    quizEl: document.getElementById('confuseQuizCard'),
+    groups: CONFUSE_GROUPS,
+    modes: [
+      {
+        id:'pinyin', emoji:'🔤', title:'听音选拼音', desc:'听一听，选出拼写正确的拼音',
+        prompt:'听到的是哪一个拼音？',
+        choices: q => q.options.map(w => ({ val:w.slug, cls:'pinyin-choice', html: pyHTML(w) })),
+        correctVal: q => q.target.slug
+      },
+      {
+        id:'pick', emoji:'👂', title:'听音选字', desc:'听一听，从两个汉字中选出听到的那一个',
+        prompt:'听到的是哪一个字？',
+        choices: q => q.options.map(w => ({ val:w.slug, cls:'hanzi-choice', html:w.h })),
+        correctVal: q => q.target.slug
+      }
+    ]
+  });
+
+  /* =========================================================
+     初始化
+     ========================================================= */
+  selectLetter('a');
+})();
+</script>
+</body>
+</html>

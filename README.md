@@ -1,0 +1,47 @@
+# Pinyin Playground (拼音小乐园)
+
+A self-contained offline pinyin learning tool for first graders, focused on two common weak spots:
+
+1. **Stroke order & tracing** — all 26 pinyin letters, four-line three-grid (四线三格) layout, animated stroke order with stroke names, freehand tracing, printable tracing worksheets, and one MP4 video per letter.
+2. **Front vs. back nasal finals** — listening comparison cards and a 10-question quiz for an/ang, en/eng, in/ing, uan/uang, un/ong.
+3. **Confusing sounds** — listening comparison cards and two quiz modes (pick the spelled pinyin / pick the right character) for z/zh, c/ch, s/sh, n/l, ei/ie, ui/iu, ü/u (34 word pairs).
+
+## How to use
+
+- **Online (GitHub Pages):** https://xlhuili.github.io/pingyin/ — public HTTPS page, no login needed, works on phones; redeploys automatically about a minute after each push to `main`.
+- Open `index.html` directly in Safari, Chrome, or Edge (no server needed).
+- Videos live in `videos/` — one MP4 per letter (`v.mp4` is ü) plus `videos/all.mp4` (all 26 letters back to back). Great for a phone or sharing.
+- In the write tab: pick a letter, press **播放笔顺** to watch, press **描红** to trace on screen with a finger/mouse/stylus, **打印字帖** to print an A4 tracing sheet, **看视频** to play the MP4.
+
+## Run as a persistent web service (macOS launchd)
+
+To use the app from another device over Tailscale, a LaunchAgent serves this folder on the Mac mini's Tailscale address only:
+
+- URL: `http://<MAC_TAILSCALE_IP>:8787/` (from any device in the same tailnet)
+- Script: `scripts/serve.sh` — binds only to the Mac's Tailscale address on port 8787; auto-detects the IP via `tailscale ip -4` (override with `PINYIN_ADDR`, port with `PINYIN_PORT`) and waits for Tailscale to come up after boot.
+- LaunchAgent: `~/Library/LaunchAgents/com.lixihui.pinyin-web.plist` — `RunAtLoad` + `KeepAlive`, runs at login and restarts if it exits.
+- Log: `/tmp/pinyin-web.log`
+
+Management commands:
+
+- Status: `launchctl print gui/$(id -u)/com.lixihui.pinyin-web | head -20`
+- Stop: `launchctl bootout gui/$(id -u)/com.lixihui.pinyin-web`
+- Start: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lixihui.pinyin-web.plist`
+- Restart: stop then start
+
+## Files
+
+- `index.html` — the whole app (UI, stroke animation, tracing canvas, nasal-final game).
+- `letters.js` — stroke-order data (SVG paths, stroke names, zones, tips) for all 26 letters.
+- `video.html` — deterministic 720x720 render page used to generate the MP4s.
+- `audio/` — pronunciation clips for both listening modules (macOS Tingting TTS, one clip per unique word syllable; 111 files).
+- `videos/` — 26 per-letter MP4s + `all.mp4`.
+- `scripts/`
+  - `serve.sh` — serve the app on the Tailscale address (used by the LaunchAgent).
+  - `gen_audio.sh` — regenerate the nasal-final pronunciation clips.
+  - `gen_audio_confuse.sh` — generate the confusing-sounds clips (skips slugs that already exist).
+  - `make_videos.mjs` — re-render all letter videos + `all.mp4` (`node scripts/make_videos.mjs [letter ...]`).
+  - `cdp.mjs`, `shot.mjs`, `test_ui.mjs` — minimal DevTools-protocol helpers, screenshot tool, and UI smoke test (`node scripts/test_ui.mjs`).
+  - `preview.html` — contact sheet of all 26 letters.
+
+Requires macOS for audio generation (`say` + `afconvert`); video generation needs `ffmpeg` and a Chromium binary (path set in `scripts/cdp.mjs`).

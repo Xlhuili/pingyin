@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>拼音笔顺视频渲染页</title>
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;width:720px;height:720px;overflow:hidden;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    background:#FFF7EA;
+    background-image:radial-gradient(#FBE9D2 2px, transparent 2px);
+    background-size:30px 30px;
+    color:#2B3A55;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .head{width:100%; padding:20px 34px 0; display:flex; align-items:center; gap:16px;}
+  .letter{font-size:54px; font-weight:800; color:#2B7FC7; line-height:1; width:60px; text-align:center;}
+  .head .titles{flex:1;}
+  .head .t1{font-size:24px; font-weight:800; letter-spacing:2px;}
+  .head .t2{font-size:15px; color:#7A869A; margin-top:3px; letter-spacing:1px;}
+  .badges{display:flex; gap:8px;}
+  .badge{font-size:16px; font-weight:700; border-radius:999px; padding:6px 14px;}
+  .badge.zone{background:#E7F4FF; color:#2B7FC7;}
+  .badge.count{background:#FFEEDB; color:#B36B00;}
+  .board{
+    margin-top:8px; width:405px; height:540px; background:#fff; border-radius:22px;
+    box-shadow:0 6px 0 #F1E4D3; position:relative;
+  }
+  .board svg{width:100%; height:100%; display:block; overflow:visible;}
+  .bottom{width:100%; padding:12px 26px 0; display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .chips{display:flex; gap:10px; justify-content:center; min-height:38px;}
+  .chip{
+    display:flex; align-items:center; gap:7px; font-size:17px; font-weight:700;
+    background:#fff; border-radius:999px; padding:6px 16px 6px 6px; color:#5A6780;
+    border:2px solid #F1E4D3;
+  }
+  .chip .n{width:26px; height:26px; border-radius:50%; background:#C9D4E3; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800;}
+  .chip.active{border-color:#FF7A59; background:#FFF1EA; color:#E85D3A;}
+  .chip.active .n{background:#FF7A59;}
+  .chip.done{color:#2B3A55;}
+  .chip.done .n{background:#FFB020;}
+  .tip{font-size:22px; font-weight:800; color:#E85D3A; height:34px; line-height:34px; letter-spacing:1px;}
+  .tip .ghost-text{color:#D8C9B8; font-weight:700;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="letter" id="hdLetter">a</div>
+    <div class="titles">
+      <div class="t1">汉语拼音 · 笔顺演示</div>
+      <div class="t2" id="hdSub">四线三格 · 中格 · 2 笔</div>
+    </div>
+    <div class="badges">
+      <span class="badge zone" id="hdZone">中格</span>
+      <span class="badge count" id="hdCount">2 笔</span>
+    </div>
+  </div>
+  <div class="board">
+    <svg id="board" viewBox="0 0 300 400"></svg>
+  </div>
+  <div class="bottom">
+    <div class="chips" id="chips"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+
+<script src="letters.js"></script>
+<script>
+(function(){
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = s => document.querySelector(s);
+  const board = $('#board');
+  const PEN_R = 9;
+  let state = null;
+
+  function mk(tag, attrs, text){
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function setup(letterId){
+    const letter = LETTERS.find(l => l.id === letterId);
+    board.innerHTML = '';
+    $('#hdLetter').textContent = letter.id;
+    $('#hdSub').textContent = '四线三格 · ' + letter.zone + ' · ' + letter.strokes.length + ' 笔';
+    $('#hdZone').textContent = letter.zone;
+    $('#hdCount').textContent = letter.strokes.length + ' 笔';
+
+    [50,150,250,350].forEach(y => {
+      board.appendChild(mk('line', {x1:14, y1:y, x2:286, y2:y, stroke:'#F3A9A5', 'stroke-width':2.5, 'stroke-linecap':'round'}));
+    });
+    const ghostG = mk('g', {});
+    const modelG = mk('g', {});
+    const badgeG = mk('g', {});
+    const paths = [], badges = [];
+    letter.strokes.forEach(s => {
+      ghostG.appendChild(mk('path', {d:s.d, fill:'none', stroke:'#DCE5F0', 'stroke-width':14, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+    });
+    letter.strokes.forEach((s, i) => {
+      const p = mk('path', {d:s.d, fill:'none', stroke:'#3D7BD9', 'stroke-width':15, 'stroke-linecap':'round', 'stroke-linejoin':'round'});
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = len;
+      p.style.opacity = 0;
+      modelG.appendChild(p);
+      paths.push({p, len});
+      const pt = p.getPointAtLength(0);
+      let bx, by;
+      if (len < 30) { bx = pt.x + 24; by = pt.y + 6; }
+      else { bx = pt.x - 18; by = pt.y - 10; }
+      bx = Math.max(18, Math.min(282, bx));
+      by = Math.max(18, Math.min(382, by));
+      const wrap = mk('g', {transform:'translate(' + bx + ' ' + by + ')'});
+      const bg = mk('g', {opacity: 0});
+      bg.appendChild(mk('circle', {r:11, cx:0, cy:0, fill:'#FFB020', stroke:'#fff', 'stroke-width':2}));
+      bg.appendChild(mk('text', {x:0, y:0.5, 'text-anchor':'middle', 'dominant-baseline':'central', fill:'#fff', 'font-size':13, 'font-weight':800, 'font-family':'PingFang SC, sans-serif'}, String(i + 1)));
+      wrap.appendChild(bg);
+      badgeG.appendChild(wrap);
+      badges.push(bg);
+    });
+    board.appendChild(ghostG);
+    board.appendChild(modelG);
+    board.appendChild(badgeG);
+    const pen = mk('circle', {r:PEN_R, fill:'#FF7A59', stroke:'#fff', 'stroke-width':3});
+    pen.style.opacity = 0;
+    board.appendChild(pen);
+
+    // chips
+    const chips = $('#chips');
+    chips.innerHTML = '';
+    const chipEls = letter.strokes.map((s, i) => {
+      const c = document.createElement('div');
+      c.className = 'chip';
+      c.innerHTML = '<span class="n">' + (i + 1) + '</span><span>' + s.name + '</span>';
+      chips.appendChild(c);
+      return c;
+    });
+
+    // timeline
+    const INTRO = 0.6, GAP = 0.38, OUTRO = 1.8;
+    let t = INTRO;
+    const segs = paths.map(({len}, i) => {
+      const dur = Math.max(0.6, len / 195);
+      const seg = {start: t, dur};
+      t += dur + GAP;
+      return seg;
+    });
+    const total = t + OUTRO;
+    state = {letter, paths, badges, pen, chipEls, segs, total, INTRO, GAP, OUTRO};
+    return total;
+  }
+
+  function setFrame(letterId, t){
+    if (!state || state.letter.id !== letterId) setup(letterId);
+    const {letter, paths, badges, pen, chipEls, segs, total} = state;
+    let allDone = true;
+    const tipEl = $('#tip');
+    paths.forEach(({p, len}, i) => {
+      const seg = segs[i];
+      const c = chipEls[i];
+      if (t < seg.start) {
+        p.style.opacity = 0;
+        p.style.strokeDashoffset = len;
+        badges[i].setAttribute('opacity', 0);
+        c.className = 'chip';
+        allDone = false;
+      } else if (t < seg.start + seg.dur) {
+        const prog = (t - seg.start) / seg.dur;
+        p.style.opacity = 1;
+        p.style.strokeDashoffset = len * (1 - prog);
+        badges[i].setAttribute('opacity', 0);
+        c.className = 'chip active';
+        const pt = p.getPointAtLength(len * prog);
+        pen.setAttribute('cx', pt.x);
+        pen.setAttribute('cy', pt.y);
+        pen.style.opacity = 1;
+        allDone = false;
+      } else {
+        p.style.opacity = 1;
+        p.style.strokeDashoffset = 0;
+        badges[i].setAttribute('opacity', 1);
+        c.className = 'chip done';
+      }
+    });
+    if (allDone) {
+      pen.style.opacity = 0;
+      tipEl.textContent = letter.tip;
+      tipEl.style.color = '#E85D3A';
+    } else {
+      // find current/next stroke
+      let cur = 0;
+      for (let i = 0; i < segs.length; i++) if (t >= segs[i].start) cur = i;
+      if (t >= segs[cur].start + segs[cur].dur) cur = Math.min(segs.length - 1, cur + 1);
+      tipEl.textContent = '第 ' + (cur + 1) + ' 笔：' + letter.strokes[cur].name;
+      tipEl.style.color = '#7A869A';
+      if (!segs.some(s => t >= s.start && t < s.start + s.dur)) {
+        pen.style.opacity = 0;
+      }
+    }
+  }
+
+  window.__getTotal = function(id){ return setup(id); };
+  window.__setFrame = setFrame;
+})();
+</script>
+</body>
+</html>

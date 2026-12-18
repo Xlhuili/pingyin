@@ -1,0 +1,146 @@
+// Smoke test for index.html interactions (clicks + state assertions + screenshots).
+import { writeFileSync } from 'node:fs';
+import { launch } from './cdp.mjs';
+
+const url = `file://${process.cwd()}/index.html`;
+const b = await launch(url, { width: 1280, height: 950, port: 9450 });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const results = [];
+const check = (name, cond, extra = '') => { results.push([name, !!cond, extra]); };
+
+try {
+  await b.waitFor('document.readyState === "complete"');
+  await sleep(500);
+  // collect page errors
+  await b.evaluate(`window.__errs=[]; window.addEventListener('error', e => __errs.push(e.message));`);
+
+  // 1. select every letter & ensure no errors + stroke count right
+  const letterCheck = await b.evaluate(`(() => {
+    const out = [];
+    document.querySelectorAll('.letter-btn').forEach(btn => {
+      btn.click();
+      const paths = document.querySelectorAll('#board .model-stroke').length;
+      const badges = document.querySelectorAll('#board .badge-g').length;
+      const L = LETTERS.find(l => l.id === btn.dataset.id);
+      out.push([btn.dataset.id, paths === L.strokes.length && badges === L.strokes.length, document.getElementById('curCount').textContent]);
+    });
+    return out;
+  })()`);
+  check('26 letters selectable', letterCheck.length === 26, letterCheck.length);
+  check('all letter strokes/badges match', letterCheck.every(x => x[1]), JSON.stringify(letterCheck.filter(x => !x[1])));
+
+  // 2. play animation for 'a'
+  await b.evaluate(`document.querySelector('.letter-btn[data-id=a]').click(); document.getElementById('btnPlay').click();`);
+  await sleep(400);
+  const midPlay = await b.evaluate(`({pen: +document.querySelector('#board > circle').style.opacity, playing: document.getElementById('btnPlay').disabled})`);
+  check('playback starts (pen visible, button disabled)', midPlay.playing === true, JSON.stringify(midPlay));
+  await sleep(2200);
+  const endPlay = await b.evaluate(`({disabled: document.getElementById('btnPlay').disabled, text: document.getElementById('btnPlay').textContent, badges: [...document.querySelectorAll('#board .badge-g')].filter(g=>g.classList.contains('show')).length})`);
+  check('playback completes with badges shown', endPlay.disabled === false && endPlay.badges === 2, JSON.stringify(endPlay));
+
+  // 3. trace mode toggles
+  await b.evaluate(`document.getElementById('btnTrace').click()`);
+  const traceOn = await b.evaluate(`document.getElementById('stage').classList.contains('tracing') && document.getElementById('traceCanvas').width > 0`);
+  check('trace mode on + canvas sized', traceOn);
+  await b.evaluate(`document.getElementById('btnTrace').click()`);
+  const traceOff = await b.evaluate(`!document.getElementById('stage').classList.contains('tracing')`);
+  check('trace mode off', traceOff);
+
+  // 4. video button sets src
+  await b.evaluate(`document.getElementById('btnVideo').click()`);
+  const v = await b.evaluate(`({src: document.getElementById('letterVideo').getAttribute('src'), open: document.getElementById('videoModal').classList.contains('open')})`);
+  check('video modal opens with letter video', v.open && v.src === 'videos/a.mp4', JSON.stringify(v));
+  await b.evaluate(`document.getElementById('videoClose').click()`);
+
+  // 5. print sheet generation
+  const printed = await b.evaluate(`(() => { let called=false; const orig=window.print; window.print=()=>{called=true;}; document.getElementById('btnPrint').click(); window.print=orig; return {called, cells: document.querySelectorAll('#printSheet .print-cell').length}; })()`);
+  check('print sheet built (8 cells + print called)', printed.called && printed.cells === 8, JSON.stringify(printed));
+
+  // 6. nasal tab + compare click
+  await b.evaluate(`document.querySelector('[data-tab=nasal]').click()`);
+  const pairs = await b.evaluate(`document.querySelectorAll('#compareList .word').length`);
+  check('compare list has 50 words', pairs === 50, pairs);
+
+  // 7. quiz: type mode flow
+  await b.evaluate(`document.querySelector('.sub-tab[data-sub=quiz]').click()`);
+  await b.evaluate(`document.querySelector('.mode-card[data-mode=type]').click()`);
+  await sleep(200);
+  let q1 = await b.evaluate(`({prompt: document.querySelector('.prompt').textContent, choices: document.querySelectorAll('.choice').length, prog: document.querySelector('.quiz-top').textContent})`);
+  check('quiz type mode question rendered', q1.choices === 2 && q1.prog.includes('第 1 / 10 题'), JSON.stringify(q1));
+  // answer all 10 correctly by peeking at DOM? We can't access quiz closure; click first choice, then next, repeat
+  for (let i = 0; i < 10; i++) {
+    await b.evaluate(`document.querySelector('.choice').click()`);
+    await sleep(60);
+    const fb = await b.evaluate(`!!document.querySelector('#quizFeedback .verdict')`);
+    if (!fb) check('feedback shown q' + (i + 1), false);
+    if (i === 0) writeFileSync('/tmp/ui_quiz_feedback.png', await b.screenshot());
+    await b.evaluate(`document.getElementById('quizNext').click()`);
+    await sleep(80);
+  }
+  const res = await b.evaluate(`document.querySelector('.result-score') ? document.querySelector('.result-score').textContent : 'NO RESULT'`);
+  check('quiz completes to result screen', res.includes('/ 10'), res);
+  writeFileSync('/tmp/ui_quiz_result.png', await b.screenshot());
+
+  // 8. pick mode flow first question
+  await b.evaluate(`document.getElementById('modeBtn').click(); document.querySelector('.mode-card[data-mode=pick]').click();`);
+  await sleep(150);
+  const pick = await b.evaluate(`({choices: document.querySelectorAll('.hanzi-choice').length, texts: [...document.querySelectorAll('.hanzi-choice')].map(c=>c.textContent)})`);
+  check('quiz pick mode renders 2 hanzi choices', pick.choices === 2, JSON.stringify(pick));
+  writeFileSync('/tmp/ui_quiz_pick.png', await b.screenshot());
+  await b.evaluate(`document.querySelector('.hanzi-choice').click()`);
+  await sleep(120);
+  const fb2 = await b.evaluate(`({verdict: document.querySelector('.verdict')?.textContent, compare: document.querySelectorAll('.compare-btns .btn').length})`);
+  check('pick mode feedback + compare buttons', !!fb2.verdict && fb2.compare === 2, JSON.stringify(fb2));
+
+  // 9. confuse-sounds module
+  await b.evaluate(`document.querySelector('[data-tab=confuse]').click()`);
+  const cw = await b.evaluate(`document.querySelectorAll('#confuseCompareList .word').length`);
+  check('confuse compare list has 68 words', cw === 68, cw);
+  await b.evaluate(`document.querySelector('#tab-confuse .sub-tab[data-sub=quiz]').click()`);
+  const paneSwitch = await b.evaluate(`({c: document.getElementById('confuse-compare').style.display, q: document.getElementById('confuse-quiz').style.display})`);
+  check('confuse sub-tab switch shows quiz pane', paneSwitch.c === 'none' && paneSwitch.q !== 'none', JSON.stringify(paneSwitch));
+
+  // pinyin mode first question
+  await b.evaluate(`document.querySelector('#confuseQuizCard .mode-card[data-mode=pinyin]').click()`);
+  await sleep(150);
+  const cp = await b.evaluate(`({prompt: document.querySelector('#confuseQuizCard .prompt').textContent, choices: document.querySelectorAll('#confuseQuizCard .pinyin-choice').length, txt: [...document.querySelectorAll('#confuseQuizCard .pinyin-choice')].map(c=>c.textContent)})`);
+  check('confuse quiz pinyin mode renders 2 pinyin choices', cp.choices === 2 && cp.prompt.includes('拼音'), JSON.stringify(cp));
+  writeFileSync('/tmp/ui_confuse_quiz.png', await b.screenshot());
+  await b.evaluate(`document.querySelector('#confuseQuizCard .pinyin-choice').click()`);
+  await sleep(100);
+  const cf = await b.evaluate(`({verdict: document.querySelector('#confuseQuizCard .verdict')?.textContent, compare: document.querySelectorAll('#confuseQuizCard .compare-btns .btn').length, tag: document.querySelector('#confuseQuizCard .answer-word .tag')?.textContent})`);
+  check('confuse pinyin feedback with tag + compare buttons', !!cf.verdict && cf.compare === 2 && !!cf.tag, JSON.stringify(cf));
+  writeFileSync('/tmp/ui_confuse_feedback.png', await b.screenshot());
+  // finish the 10-question round
+  for (let i = 0; i < 10; i++) {
+    await b.evaluate(`(() => { const n = document.querySelector('#confuseQuizCard #quizNext'); if (n) n.click(); })()`);
+    await sleep(70);
+    if (i < 9) {
+      await b.evaluate(`document.querySelector('#confuseQuizCard .choice').click()`);
+      await sleep(50);
+    }
+  }
+  const cres = await b.evaluate(`document.querySelector('#confuseQuizCard .result-score') ? document.querySelector('#confuseQuizCard .result-score').textContent : 'NO RESULT'`);
+  check('confuse quiz completes to result screen', cres.includes('/ 10'), cres);
+
+  // pick mode
+  await b.evaluate(`document.querySelector('#confuseQuizCard #modeBtn').click()`);
+  await b.evaluate(`document.querySelector('#confuseQuizCard .mode-card[data-mode=pick]').click()`);
+  await sleep(120);
+  const cpick = await b.evaluate(`({choices: document.querySelectorAll('#confuseQuizCard .hanzi-choice').length, prompt: document.querySelector('#confuseQuizCard .prompt').textContent})`);
+  check('confuse pick mode renders 2 hanzi choices', cpick.choices === 2 && cpick.prompt.includes('哪一个字'), JSON.stringify(cpick));
+
+  const errs = await b.evaluate(`window.__errs`);
+  check('no runtime JS errors', errs.length === 0, JSON.stringify(errs));
+} catch (e) {
+  check('EXCEPTION', false, e.message);
+} finally {
+  b.close();
+}
+let pass = 0;
+for (const [name, ok, extra] of results) {
+  console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (extra ? '  ' + extra : ''));
+  if (ok) pass++;
+}
+console.log(`\n${pass}/${results.length} passed`);
+process.exit(pass === results.length ? 0 : 1);

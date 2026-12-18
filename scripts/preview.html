@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body{margin:0;background:#fff;font-family:"PingFang SC",sans-serif;}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;}
+  .cell{border:1px solid #ddd;border-radius:10px;padding:4px;text-align:center;}
+  .cell .label{font-size:14px;font-weight:700;color:#555;}
+  svg{width:100%;height:auto;display:block;}
+</style>
+<div class="grid" id="g"></div>
+<script src="../letters.js"></script>
+<script>
+  const g = document.getElementById('g');
+  LETTERS.forEach(l => {
+    let s = '<svg viewBox="0 0 300 400">';
+    [50,150,250,350].forEach(y => s += `<line x1="14" y1="${y}" x2="286" y2="${y}" stroke="#F3A9A5" stroke-width="2.5" stroke-linecap="round"/>`);
+    l.strokes.forEach(st => s += `<path d="${st.d}" fill="none" stroke="#3D7BD9" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`);
+    s += '</svg>';
+    const d = document.createElement('div');
+    d.className = 'cell';
+    d.innerHTML = `<div class="label">${l.id} · ${l.strokes.length}笔 · ${l.zone}</div>` + s;
+    g.appendChild(d);
+  });
+</script>
