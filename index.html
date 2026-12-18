@@ -257,6 +257,19 @@
   .artic-item.artic-tip{background:#FFF1EA;}
   .artic-item.artic-tip b{color:var(--coral-dark);}
   .artic-btn{font-size:16px !important; height:42px;}
+  .artic-body{display:grid; grid-template-columns:360px 1fr; gap:14px; margin-top:14px; align-items:start;}
+  .artic-anim-wrap{background:#FFF9F0; border:2.5px solid var(--line); border-radius:18px; padding:10px 10px 8px; text-align:center;}
+  .artic-svg svg{width:100%; height:auto; display:block;}
+  .anim-phase{min-height:22px; font-size:14.5px; font-weight:700; color:var(--coral-dark); margin-top:2px;}
+  .anim-chips{font-size:13px; color:var(--muted); font-weight:600;}
+  .anim-legend{font-size:12px; color:var(--muted); margin-top:4px;}
+  .artic-body .artic-cards{grid-template-columns:1fr; margin-top:0;}
+  .air-arrow{animation:airDash .6s linear infinite;}
+  @keyframes airDash{to{stroke-dashoffset:-15;}}
+  #maVoice{transform-box:fill-box; transform-origin:center;}
+  .voiced #maVoice{animation:voicePulse .5s ease-in-out infinite alternate;}
+  @keyframes voicePulse{from{transform:scale(.8); opacity:.5;} to{transform:scale(1.4); opacity:1;}}
+  @media (max-width:860px){ .artic-body{grid-template-columns:1fr;} }
   @media (max-width:640px){ .artic-cards{grid-template-columns:1fr;} }
   .choice.correct{background:#E3F8F1; border-color:var(--mint); box-shadow:0 5px 0 var(--mint-dark); color:var(--mint-dark);}
   .choice.wrong{background:#FFE9E4; border-color:var(--coral); box-shadow:0 5px 0 var(--coral-dark); color:var(--coral-dark);}
@@ -421,11 +434,19 @@
         <div class="artic-read" id="articRead"></div>
         <div class="artic-note" id="articNote" style="display:none"></div>
         <div class="artic-example" id="articExample"></div>
-        <div class="artic-cards">
-          <div class="artic-item"><div class="artic-ico">👄</div><div><b>口型（嘴唇）</b><p id="articLips"></p></div></div>
-          <div class="artic-item"><div class="artic-ico">👅</div><div><b>舌头</b><p id="articTongue"></p></div></div>
-          <div class="artic-item"><div class="artic-ico">💨</div><div><b>气流与声带</b><p id="articAir"></p></div></div>
-          <div class="artic-item artic-tip"><div class="artic-ico">✨</div><div><b>小窍门</b><p id="articTip"></p></div></div>
+        <div class="artic-body">
+          <div class="artic-anim-wrap">
+            <div class="artic-svg" id="articMouth"></div>
+            <div class="anim-phase" id="articPhase"></div>
+            <div class="anim-chips" id="articAnimChips"></div>
+            <div class="anim-legend">🔵 口腔气流　🟢 鼻腔气流　🟠 声带振动（闪动）</div>
+          </div>
+          <div class="artic-cards">
+            <div class="artic-item"><div class="artic-ico">👄</div><div><b>口型（嘴唇）</b><p id="articLips"></p></div></div>
+            <div class="artic-item"><div class="artic-ico">👅</div><div><b>舌头</b><p id="articTongue"></p></div></div>
+            <div class="artic-item"><div class="artic-ico">💨</div><div><b>气流与声带</b><p id="articAir"></p></div></div>
+            <div class="artic-item artic-tip"><div class="artic-ico">✨</div><div><b>小窍门</b><p id="articTip"></p></div></div>
+          </div>
         </div>
         <div class="controls">
           <button class="btn ghost" id="articPrev" type="button">⬅ 上一个</button>
@@ -448,6 +469,7 @@
 
 <script src="letters.js"></script>
 <script src="artic.js"></script>
+<script src="mouth.js"></script>
 <script>
 (function(){
   'use strict';
@@ -462,8 +484,8 @@
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
-      if (btn.dataset.tab === 'nasal') { stopNarration(); }
-      else { stopNarration(); }
+      stopNarration();
+      if (btn.dataset.tab === 'artic') mouthAnim.start(); else mouthAnim.stop();
     });
   });
 
@@ -1292,6 +1314,7 @@
      发音口型
      ========================================================= */
   const articSelector = $('#articSelector');
+  const mouthAnim = initMouthAnim(document.getElementById('articMouth'), document.getElementById('articPhase'), document.getElementById('articAnimChips'));
   let curArtic = null;
   ARTIC_GROUPS.forEach(g => {
     const items = ARTIC.filter(x => x.group === g);
@@ -1308,7 +1331,7 @@
       b.className = 'letter-btn artic-btn';
       b.dataset.id = it.id;
       b.textContent = it.id;
-      b.addEventListener('click', () => showArtic(it.id));
+      b.addEventListener('click', () => { showArtic(it.id); playSlug(it.audio, false); });
       grid.appendChild(b);
     });
     articSelector.appendChild(grid);
@@ -1330,15 +1353,19 @@
     $('#articTongue').textContent = it.tongue;
     $('#articAir').textContent = it.air;
     $('#articTip').textContent = it.tip;
+    mouthAnim.show(it.id);
     document.querySelectorAll('.artic-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
   }
   function stepArtic(delta){
     const i = ARTIC.indexOf(curArtic);
     const j = (i + delta + ARTIC.length) % ARTIC.length;
     showArtic(ARTIC[j].id);
+    playSlug(ARTIC[j].audio, false);
   }
   $('#articPlay').addEventListener('click', () => {
-    if (curArtic) playSlug(curArtic.audio, false);
+    if (!curArtic) return;
+    playSlug(curArtic.audio, false);
+    mouthAnim.show(curArtic.id);
   });
   $('#articPrev').addEventListener('click', () => stepArtic(-1));
   $('#articNext').addEventListener('click', () => stepArtic(1));

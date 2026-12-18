@@ -194,6 +194,18 @@ try {
   writeFileSync('/tmp/ui_artic.png', await b.screenshot());
   await b.evaluate(`document.getElementById('articPlay').click()`);
 
+  // 11. mouth animation
+  await b.evaluate(`document.querySelector('.artic-btn[data-id=an]').click()`);
+  await sleep(180);
+  const f1 = await b.evaluate(`({phase: document.getElementById('articPhase').textContent, d: document.querySelector('#maTongue').getAttribute('d'), oral: document.querySelector('#maOral').style.opacity, nasal: document.querySelector('#maNasal').style.opacity})`);
+  await sleep(950);
+  const f2 = await b.evaluate(`({phase: document.getElementById('articPhase').textContent, d: document.querySelector('#maTongue').getAttribute('d'), oral: document.querySelector('#maOral').style.opacity, nasal: document.querySelector('#maNasal').style.opacity})`);
+  check('mouth anim: an first phase is a (oral airflow)', f1.phase.includes('先发 a') && f1.oral === '1' && f1.nasal === '0', JSON.stringify({p: f1.phase, oral: f1.oral, nasal: f1.nasal}));
+  check('mouth anim: an second phase is -n (nasal airflow, tongue moved)', f2.phase.includes('-n') && f2.nasal === '1' && f2.oral === '0' && f2.d !== f1.d, JSON.stringify({p: f2.phase, nasal: f2.nasal, dChanged: f2.d !== f1.d}));
+  const animCfg = await b.evaluate(`(() => { const bad = ARTIC.filter(it => !MOUTH_ANIMS[it.id] || !MOUTH_ANIMS[it.id].frames.length || !MOUTH_ANIMS[it.id].frames.every(f => MOUTH_POSES[f.pose])); return {total: ARTIC.length, bad: bad.map(x => x.id)}; })()`);
+  check('mouth anim: all 63 items have valid animation config', animCfg.total === 63 && animCfg.bad.length === 0, JSON.stringify(animCfg));
+  writeFileSync('/tmp/ui_artic_anim.png', await b.screenshot());
+
   const errs = await b.evaluate(`window.__errs`);
   check('no runtime JS errors', errs.length === 0, JSON.stringify(errs));
 } catch (e) {

@@ -1,0 +1,254 @@
+// 发音口型动画：口腔剖面（侧视）姿态与动画配置
+// 舌头用 3 个可变关键点描述：[舌尖, 舌面中部, 舌根/舌后部]
+const MOUTH_POSES = {
+  rest:          { t:[[82,160],[120,152],[168,152]], lips:{open:5,  rx:13, cx:60} },
+  closed:        { t:[[82,158],[118,150],[168,152]], lips:{open:0.6,rx:13, cx:60} },
+  teethLip:      { t:[[82,158],[118,150],[168,152]], lips:{open:2,  rx:13, cx:60} },
+  low:           { t:[[84,172],[124,176],[168,174]], lips:{open:16, rx:15, cx:60} },
+  oPose:         { t:[[86,166],[122,152],[176,128]], lips:{open:8,  rx:11, cx:56} },
+  backHigh:      { t:[[86,170],[124,164],[178,116]], lips:{open:7,  rx:11, cx:56} },
+  halfSpread:    { t:[[84,162],[122,146],[172,134]], lips:{open:9,  rx:13, cx:59} },
+  frontHigh:     { t:[[78,176],[112,112],[158,140]], lips:{open:4,  rx:15, cx:58} },
+  frontHighRound:{ t:[[78,176],[112,112],[158,140]], lips:{open:5,  rx:8,  cx:52} },
+  tipUp:         { t:[[84,114],[116,136],[168,150]], lips:{open:6,  rx:13, cx:59} },
+  tipBack:       { t:[[108,104],[124,118],[170,148]], lips:{open:5,  rx:12, cx:58} },
+  flatFront:     { t:[[74,124],[104,140],[168,154]], lips:{open:5,  rx:13, cx:60} },
+  curl:          { t:[[118,122],[136,132],[174,146]], lips:{open:8,  rx:13, cx:59} },
+  rootUp:        { t:[[84,168],[120,160],[182,116]], lips:{open:6,  rx:13, cx:59} },
+  palatal:       { t:[[80,178],[118,108],[168,132]], lips:{open:4,  rx:14, cx:58} },
+  nasalN:        { t:[[84,114],[116,136],[168,150]], lips:{open:6,  rx:13, cx:59} },
+  nasalNG:       { t:[[86,168],[122,160],[184,114]], lips:{open:7,  rx:12, cx:58} }
+};
+
+// 每个拼音的动作帧：pose 姿态、hold 停留毫秒、air(oral|nasal|none)、label 当前动作说明
+const MOUTH_ANIMS = {
+  // ===== 声母 =====
+  b: { voiced:false, frames:[{pose:'closed',hold:650,air:'none',label:'双唇紧闭，憋住气'},{pose:'rest',hold:950,air:'oral',label:'双唇突然张开，较弱的气流冲出'}] },
+  p: { voiced:false, frames:[{pose:'closed',hold:650,air:'none',label:'双唇紧闭，憋住气'},{pose:'rest',hold:950,air:'oral',label:'双唇突然张开，很强的气流喷出'}] },
+  m: { voiced:true,  frames:[{pose:'closed',hold:1600,air:'nasal',label:'双唇紧闭，气流从鼻腔出来，声带振动'}] },
+  f: { voiced:false, frames:[{pose:'teethLip',hold:1600,air:'oral',label:'上牙轻咬下唇，气流从缝隙挤出'}] },
+  d: { voiced:false, frames:[{pose:'tipUp',hold:650,air:'none',label:'舌尖抵住上齿龈，憋住气'},{pose:'rest',hold:950,air:'oral',label:'舌尖突然松开，较弱的气流冲出'}] },
+  t: { voiced:false, frames:[{pose:'tipUp',hold:650,air:'none',label:'舌尖抵住上齿龈，憋住气'},{pose:'rest',hold:950,air:'oral',label:'舌尖突然松开，很强的气流冲出'}] },
+  n: { voiced:true,  frames:[{pose:'tipUp',hold:1600,air:'nasal',label:'舌尖抵住上齿龈，气流从鼻腔出来，声带振动'}] },
+  l: { voiced:true,  frames:[{pose:'tipUp',hold:1600,air:'oral',label:'舌尖抵住上齿龈，气流从舌头两边流出，声带振动'}] },
+  g: { voiced:false, frames:[{pose:'rootUp',hold:650,air:'none',label:'舌根抬起抵住软腭，憋住气'},{pose:'rest',hold:950,air:'oral',label:'舌根突然松开，较弱的气流冲出'}] },
+  k: { voiced:false, frames:[{pose:'rootUp',hold:650,air:'none',label:'舌根抬起抵住软腭，憋住气'},{pose:'rest',hold:950,air:'oral',label:'舌根突然松开，很强的气流冲出'}] },
+  h: { voiced:false, frames:[{pose:'rootUp',hold:1600,air:'oral',label:'舌根靠近软腭留窄缝，气流摩擦挤出'}] },
+  j: { voiced:false, frames:[{pose:'palatal',hold:650,air:'none',label:'舌面前部贴住硬腭前部，憋住气'},{pose:'palatal',hold:950,air:'oral',label:'微微松开留窄缝，较弱的气流挤出'}] },
+  q: { voiced:false, frames:[{pose:'palatal',hold:650,air:'none',label:'舌面前部贴住硬腭前部，憋住气'},{pose:'palatal',hold:950,air:'oral',label:'微微松开留窄缝，很强的气流挤出'}] },
+  x: { voiced:false, frames:[{pose:'palatal',hold:1600,air:'oral',label:'舌面前部靠近硬腭前部留窄缝，气流挤出'}] },
+  zh:{ voiced:false, frames:[{pose:'tipBack',hold:650,air:'none',label:'舌尖翘起抵住硬腭前部，憋住气'},{pose:'tipBack',hold:950,air:'oral',label:'松开留窄缝，较弱的气流挤出'}] },
+  ch:{ voiced:false, frames:[{pose:'tipBack',hold:650,air:'none',label:'舌尖翘起抵住硬腭前部，憋住气'},{pose:'tipBack',hold:950,air:'oral',label:'松开留窄缝，很强的气流冲出'}] },
+  sh:{ voiced:false, frames:[{pose:'tipBack',hold:1600,air:'oral',label:'舌尖翘起靠近硬腭前部，气流从窄缝挤出'}] },
+  r: { voiced:true,  frames:[{pose:'tipBack',hold:1600,air:'oral',label:'舌尖翘起靠近硬腭前部，气流摩擦，声带振动'}] },
+  z: { voiced:false, frames:[{pose:'flatFront',hold:650,air:'none',label:'舌尖平伸抵住上齿背，憋住气'},{pose:'flatFront',hold:950,air:'oral',label:'松开留窄缝，较弱的气流挤出'}] },
+  c: { voiced:false, frames:[{pose:'flatFront',hold:650,air:'none',label:'舌尖平伸抵住上齿背，憋住气'},{pose:'flatFront',hold:950,air:'oral',label:'松开留窄缝，很强的气流冲出'}] },
+  s: { voiced:false, frames:[{pose:'flatFront',hold:1600,air:'oral',label:'舌尖平伸靠近上齿背留窄缝，气流挤出'}] },
+  y: { voiced:true,  frames:[{pose:'frontHigh',hold:1600,air:'oral',label:'口型像 i：嘴角展开，舌面前部抬起'}] },
+  w: { voiced:true,  frames:[{pose:'backHigh',hold:1600,air:'oral',label:'口型像 u：双唇撮圆前突，舌根抬起'}] },
+
+  // ===== 单韵母 =====
+  a: { voiced:true, frames:[{pose:'low',hold:1600,air:'oral',label:'嘴巴张大，舌面放低放平'}] },
+  o: { voiced:true, frames:[{pose:'oPose',hold:1600,air:'oral',label:'嘴巴半张、双唇收圆，舌根微抬'}] },
+  e: { voiced:true, frames:[{pose:'halfSpread',hold:1600,air:'oral',label:'嘴巴半张、嘴角展开，舌根微抬'}] },
+  i: { voiced:true, frames:[{pose:'frontHigh',hold:1600,air:'oral',label:'嘴角展开、牙齿对齐，舌面前部抬高'}] },
+  u: { voiced:true, frames:[{pose:'backHigh',hold:1600,air:'oral',label:'双唇收拢成小圆孔前突，舌根抬高'}] },
+  'ü':{ voiced:true, frames:[{pose:'frontHighRound',hold:1600,air:'oral',label:'双唇撮成小圆孔，舌面前部高高抬起'}] },
+
+  // ===== 复韵母 =====
+  ai:{ voiced:true, frames:[{pose:'low',hold:750,air:'oral',label:'先发 a：张大嘴'},{pose:'frontHigh',hold:900,air:'oral',label:'迅速滑向 i：嘴角展开，嘴变小'}] },
+  ei:{ voiced:true, frames:[{pose:'halfSpread',hold:700,air:'oral',label:'先发 e：嘴半张、嘴角展开'},{pose:'frontHigh',hold:900,air:'oral',label:'迅速滑向 i：嘴角更展开'}] },
+  ui:{ voiced:true, frames:[{pose:'backHigh',hold:600,air:'oral',label:'先发 u：双唇撮圆'},{pose:'halfSpread',hold:480,air:'oral',label:'轻短地发 e：嘴半张'},{pose:'frontHigh',hold:750,air:'oral',label:'滑向 i：嘴角展开'}] },
+  ao:{ voiced:true, frames:[{pose:'low',hold:750,air:'oral',label:'先发 a：张大嘴'},{pose:'oPose',hold:900,air:'oral',label:'迅速滑向 o：双唇收圆'}] },
+  ou:{ voiced:true, frames:[{pose:'oPose',hold:750,air:'oral',label:'先发 o：双唇收圆'},{pose:'backHigh',hold:900,air:'oral',label:'滑向 u：嘴唇收得更小更圆'}] },
+  iu:{ voiced:true, frames:[{pose:'frontHigh',hold:600,air:'oral',label:'先发 i：嘴角展开'},{pose:'oPose',hold:480,air:'oral',label:'发 o：双唇收圆'},{pose:'backHigh',hold:750,air:'oral',label:'收 u：嘴唇更圆、舌根抬起'}] },
+  ie:{ voiced:true, frames:[{pose:'frontHigh',hold:650,air:'oral',label:'先发 i：嘴角展开'},{pose:'halfSpread',hold:900,air:'oral',label:'滑向 e：嘴半张、嘴角仍展开'}] },
+  'üe':{ voiced:true, frames:[{pose:'frontHighRound',hold:650,air:'oral',label:'先发 ü：撮圆唇'},{pose:'halfSpread',hold:900,air:'oral',label:'滑向 e：嘴唇展开、嘴半张'}] },
+
+  // ===== 特殊韵母 =====
+  er:{ voiced:true, frames:[{pose:'curl',hold:1600,air:'oral',label:'发 e 的同时，舌尖向上卷起'}] },
+
+  // ===== 前鼻韵母 =====
+  an:{ voiced:true, frames:[{pose:'low',hold:800,air:'oral',label:'先发 a：张大嘴'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈，嘴巴收扁'}] },
+  en:{ voiced:true, frames:[{pose:'halfSpread',hold:750,air:'oral',label:'先发 e：嘴半张'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈，嘴巴收小'}] },
+  in:{ voiced:true, frames:[{pose:'frontHigh',hold:750,air:'oral',label:'先发 i：嘴角展开、牙齿对齐'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+  un:{ voiced:true, frames:[{pose:'backHigh',hold:560,air:'oral',label:'先发 u：双唇撮圆'},{pose:'halfSpread',hold:440,air:'oral',label:'轻短地发 e：嘴半张'},{pose:'nasalN',hold:850,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+  'ün':{ voiced:true, frames:[{pose:'frontHighRound',hold:750,air:'oral',label:'先发 ü：撮圆唇'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+
+  // ===== 后鼻韵母 =====
+  ang:{ voiced:true, frames:[{pose:'low',hold:800,air:'oral',label:'先发 a：张大嘴'},{pose:'nasalNG',hold:950,air:'nasal',label:'收尾 -ng：舌根抵住软腭，嘴巴仍张开'}] },
+  eng:{ voiced:true, frames:[{pose:'halfSpread',hold:750,air:'oral',label:'先发 e：嘴半张'},{pose:'nasalNG',hold:950,air:'nasal',label:'收尾 -ng：舌根抵住软腭，嘴巴不闭'}] },
+  ing:{ voiced:true, frames:[{pose:'frontHigh',hold:750,air:'oral',label:'先发 i：嘴角展开、牙齿对齐'},{pose:'nasalNG',hold:950,air:'nasal',label:'收尾 -ng：舌根抵住软腭，舌尖放下'}] },
+  ong:{ voiced:true, frames:[{pose:'oPose',hold:750,air:'oral',label:'先发 o：双唇收圆'},{pose:'nasalNG',hold:950,air:'nasal',label:'收尾 -ng：舌根抵住软腭，嘴唇保持圆形'}] },
+
+  // ===== 整体认读音节 =====
+  zhi:{ voiced:true, frames:[{pose:'tipBack',hold:650,air:'none',label:'舌尖翘起抵住硬腭前部'},{pose:'tipBack',hold:1000,air:'oral',label:'留窄缝，气流挤出，声带振动'}] },
+  chi:{ voiced:true, frames:[{pose:'tipBack',hold:650,air:'none',label:'舌尖翘起抵住硬腭前部'},{pose:'tipBack',hold:1000,air:'oral',label:'很强的气流冲出，声带振动'}] },
+  shi:{ voiced:true, frames:[{pose:'tipBack',hold:1600,air:'oral',label:'舌尖翘起靠近硬腭前部，气流摩擦，声带振动'}] },
+  ri:{ voiced:true, frames:[{pose:'tipBack',hold:1600,air:'oral',label:'舌尖翘起靠近硬腭前部，气流摩擦，声带振动'}] },
+  zi:{ voiced:true, frames:[{pose:'flatFront',hold:650,air:'none',label:'舌尖平伸抵住上齿背'},{pose:'flatFront',hold:1000,air:'oral',label:'留窄缝，气流挤出，声带振动'}] },
+  ci:{ voiced:true, frames:[{pose:'flatFront',hold:650,air:'none',label:'舌尖平伸抵住上齿背'},{pose:'flatFront',hold:1000,air:'oral',label:'很强的气流冲出，声带振动'}] },
+  si:{ voiced:true, frames:[{pose:'flatFront',hold:1600,air:'oral',label:'舌尖平伸靠近上齿背，气流摩擦，声带振动'}] },
+  yi:{ voiced:true, frames:[{pose:'frontHigh',hold:1600,air:'oral',label:'口型同 i：嘴角展开，舌面前部抬高'}] },
+  wu:{ voiced:true, frames:[{pose:'backHigh',hold:1600,air:'oral',label:'口型同 u：双唇撮圆前突，舌根抬高'}] },
+  yu:{ voiced:true, frames:[{pose:'frontHighRound',hold:1600,air:'oral',label:'口型同 ü：撮圆唇，舌面前部抬高'}] },
+  ye:{ voiced:true, frames:[{pose:'frontHigh',hold:650,air:'oral',label:'先发 i：嘴角展开'},{pose:'halfSpread',hold:900,air:'oral',label:'滑向 e：嘴半张'}] },
+  yue:{ voiced:true, frames:[{pose:'frontHighRound',hold:650,air:'oral',label:'先发 ü：撮圆唇'},{pose:'halfSpread',hold:900,air:'oral',label:'滑向 e：嘴唇展开、嘴半张'}] },
+  yuan:{ voiced:true, frames:[{pose:'frontHighRound',hold:560,air:'oral',label:'先发 ü：撮圆唇'},{pose:'low',hold:480,air:'oral',label:'滑向 a：张大嘴'},{pose:'nasalN',hold:850,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+  yin:{ voiced:true, frames:[{pose:'frontHigh',hold:700,air:'oral',label:'先发 i：嘴角展开'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+  yun:{ voiced:true, frames:[{pose:'frontHighRound',hold:700,air:'oral',label:'先发 ü：撮圆唇'},{pose:'nasalN',hold:950,air:'nasal',label:'收尾 -n：舌尖抵住上齿龈'}] },
+  ying:{ voiced:true, frames:[{pose:'frontHigh',hold:700,air:'oral',label:'先发 i：嘴角展开、牙齿对齐'},{pose:'nasalNG',hold:950,air:'nasal',label:'收尾 -ng：舌根抵住软腭'}] }
+};
+
+(function(){
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  function lerp(a, b, k){ return a + (b - a) * k; }
+  function catmullClosed(pts){
+    let d = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length; i++) {
+      const p0 = pts[(i - 1 + pts.length) % pts.length];
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % pts.length];
+      const p3 = pts[(i + 2) % pts.length];
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d + ' Z';
+  }
+  function tongueD(t){
+    // 3 个可变关键点 + 固定底部轮廓
+    return catmullClosed([ t[0], t[1], t[2], [204,176], [198,198], [96,198], [76,186] ]);
+  }
+  function lerpPose(pa, pb, k){
+    return {
+      t: pa.t.map((p, i) => [ lerp(p[0], pb.t[i][0], k), lerp(p[1], pb.t[i][1], k) ]),
+      lips: {
+        open: lerp(pa.lips.open, pb.lips.open, k),
+        rx: lerp(pa.lips.rx, pb.lips.rx, k),
+        cx: lerp(pa.lips.cx, pb.lips.cx, k)
+      }
+    };
+  }
+
+  const SVG_MARKUP =
+    '<svg viewBox="0 0 320 240" role="img" aria-label="口腔剖面动画">' +
+    '<defs>' +
+    '  <marker id="arrOral" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">' +
+    '    <path d="M 0 0 L 10 5 L 0 10 z" fill="#3AA6F5"/></marker>' +
+    '  <marker id="arrNasal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">' +
+    '    <path d="M 0 0 L 10 5 L 0 10 z" fill="#2FBF9B"/></marker>' +
+    '</defs>' +
+    // 头部侧面轮廓
+    '<ellipse cx="168" cy="122" rx="112" ry="96" fill="#FFEBD9" stroke="#EBC3A6" stroke-width="3"/>' +
+    '<path d="M 66 58 Q 38 76 50 90 Q 58 96 70 90" fill="#FFEBD9" stroke="#EBC3A6" stroke-width="3" stroke-linecap="round"/>' +
+    // 鼻腔区域
+    '<ellipse cx="142" cy="62" rx="56" ry="22" fill="#E6F5FF"/>' +
+    '<text x="118" y="55" font-size="11" fill="#7FA8C9" font-family="PingFang SC, sans-serif">鼻腔</text>' +
+    // 上颚（硬腭 + 软腭）
+    '<path d="M 68 112 Q 120 88 178 100 Q 204 108 214 136" fill="none" stroke="#E7B79A" stroke-width="8" stroke-linecap="round"/>' +
+    '<text x="14" y="118" font-size="11" fill="#D97B73" font-family="PingFang SC, sans-serif">嘴唇</text>' +
+    '<text x="180" y="88" font-size="11" fill="#C99A7E" font-family="PingFang SC, sans-serif">上颚</text>' +
+    // 舌头
+    '<path id="maTongue" fill="#F59B93" stroke="#E07A72" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<text x="128" y="187" font-size="11" fill="#B55A52" font-family="PingFang SC, sans-serif">舌头</text>' +
+    // 牙齿
+    '<rect x="66" y="106" width="16" height="15" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
+    '<rect x="69" y="145" width="15" height="13" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
+    // 口腔内部与嘴唇
+    '<ellipse id="maMouth" fill="#7C3340"/>' +
+    '<ellipse id="maLips" fill="none" stroke="#F28B82" stroke-width="6"/>' +
+    // 声带振动光点
+    '<circle id="maVoice" cx="232" cy="160" r="5" fill="#FFB020"/>' +
+    // 气流箭头
+    '<path id="maOral" class="air-arrow" d="M 214 166 Q 150 156 96 140 Q 76 134 54 133 L 18 133" fill="none" stroke="#3AA6F5" stroke-width="4" stroke-dasharray="7 8" stroke-linecap="round" marker-end="url(#arrOral)"/>' +
+    '<path id="maNasal" class="air-arrow" d="M 218 170 Q 228 122 208 92 Q 168 62 108 68 Q 70 74 42 88 L 18 90" fill="none" stroke="#2FBF9B" stroke-width="4" stroke-dasharray="7 8" stroke-linecap="round" marker-end="url(#arrNasal)"/>' +
+    '</svg>';
+
+  // container: 放 SVG 的 div; phaseEl: 显示当前动作说明; chipsEl: 气流/声带状态
+  window.initMouthAnim = function(container, phaseEl, chipsEl){
+    container.innerHTML = SVG_MARKUP;
+    const svg = container.querySelector('svg');
+    const refs = {
+      tongue: svg.querySelector('#maTongue'),
+      mouth: svg.querySelector('#maMouth'),
+      lips: svg.querySelector('#maLips'),
+      oral: svg.querySelector('#maOral'),
+      nasal: svg.querySelector('#maNasal'),
+      voice: svg.querySelector('#maVoice')
+    };
+    let currentId = null;
+    let running = false;
+    let rafId = 0;
+    let t0 = 0;
+    let lastFrameIdx = -1;
+    let lastKey = '';
+
+    function render(elapsed){
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) return;
+      const frames = anim.frames;
+      const total = frames.reduce((s, f) => s + f.hold, 0);
+      let t = elapsed % total;
+      let i = 0;
+      while (t >= frames[i].hold) { t -= frames[i].hold; i++; }
+      const f = frames[i];
+      const n = frames.length;
+      const TRANS = n > 1 ? Math.min(380, f.hold * 0.55) : 0;
+      const prev = n > 1 ? frames[(i - 1 + n) % n] : f;
+      let k = 1;
+      if (n > 1 && TRANS > 0) {
+        const raw = Math.min(1, t / TRANS);
+        k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+      }
+      const pose = lerpPose(MOUTH_POSES[prev.pose], MOUTH_POSES[f.pose], k);
+      refs.tongue.setAttribute('d', tongueD(pose.t));
+      const l = pose.lips;
+      refs.mouth.setAttribute('cx', l.cx);
+      refs.mouth.setAttribute('cy', 132);
+      refs.mouth.setAttribute('rx', l.rx);
+      refs.mouth.setAttribute('ry', Math.max(0.6, l.open));
+      refs.lips.setAttribute('cx', l.cx);
+      refs.lips.setAttribute('cy', 132);
+      refs.lips.setAttribute('rx', l.rx + 6);
+      refs.lips.setAttribute('ry', Math.max(0.6, l.open) + 6);
+      const air = f.air || 'oral';
+      refs.oral.style.opacity = air === 'oral' ? 1 : 0;
+      refs.nasal.style.opacity = air === 'nasal' ? 1 : 0;
+      const key = i + '|' + air + '|' + (anim.voiced ? 1 : 0);
+      if (key !== lastKey) {
+        lastKey = key;
+        phaseEl.textContent = f.label || '';
+        const airText = air === 'oral' ? '口腔' : air === 'nasal' ? '鼻腔' : '憋住（暂时不出气）';
+        chipsEl.textContent = '气流：' + airText + ' · 声带：' + (anim.voiced ? '振动 🔊' : '不振动 🔇');
+        svg.classList.toggle('voiced', !!anim.voiced);
+        refs.voice.style.opacity = anim.voiced ? 1 : 0;
+      }
+    }
+
+    function loop(now){
+      if (!running) return;
+      if (currentId) render(now - t0);
+      rafId = requestAnimationFrame(loop);
+    }
+    function show(id){
+      currentId = id;
+      lastKey = '';
+      lastFrameIdx = -1;
+      t0 = performance.now();
+      render(0);
+    }
+    function start(){
+      if (running) return;
+      running = true;
+      t0 = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+    function stop(){
+      running = false;
+      cancelAnimationFrame(rafId);
+    }
+    return { show, start, stop };
+  };
+})();
