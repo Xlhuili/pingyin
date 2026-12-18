@@ -1,6 +1,6 @@
 // Service Worker：离线缓存整个拼音小乐园（页面、脚本、音频、视频、图标）
 // 修改静态资源后把 VERSION 加一，用户下次联网打开会自动换新缓存
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'pinyin-playground-' + VERSION;
 const ASSETS = [
   './',
@@ -220,7 +220,7 @@ const MEDIA_RE = /\.(m4a|mp4|png|svg)$/i;
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(ASSETS))
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -259,7 +259,7 @@ self.addEventListener('fetch', e => {
   } else {
     // 页面/脚本/清单：网络优先，离线时回退到缓存
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: 'no-store' }).then(res => {
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy));
