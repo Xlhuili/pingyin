@@ -215,6 +215,41 @@
     background:var(--card); border:3px solid var(--line); border-radius:var(--radius);
     padding:22px; text-align:center; box-shadow:0 6px 0 rgba(241,228,211,.8); max-width:720px; margin:0 auto;
   }
+  /* 可折叠目录（details/summary） */
+  details.fold{display:block;}
+  details.fold > summary{list-style:none; cursor:pointer; user-select:none; -webkit-user-select:none; display:flex; align-items:center; gap:8px;}
+  details.fold > summary::-webkit-details-marker{display:none;}
+  details.fold > summary .chev{flex:none; margin-left:auto; color:var(--muted); font-size:14px; font-weight:700; line-height:1; transition:transform .15s;}
+  details.fold[open] > summary .chev{transform:rotate(180deg);}
+  .fold-meta{font-size:12.5px; color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+
+  details.panel-fold{padding:0;}
+  .panel-summary{padding:14px 18px;}
+  .panel-summary .panel-title{margin:0; font-size:17px; color:var(--muted); font-weight:700;}
+  .panel-summary .cur-chip{margin-left:auto; background:var(--bg); color:var(--ink); border-radius:999px; padding:3px 12px; font-size:15px; font-weight:800;}
+  .panel-summary .chev{margin-left:0;}
+  .panel-fold .panel-body{padding:0 18px 16px;}
+  .group-fold{margin-bottom:6px;}
+  .group-fold > summary{padding:6px 0;}
+  .group-fold .group-label{margin:0;}
+  .group-fold .fold-count{font-size:12px; color:var(--muted); font-weight:700;}
+
+  .tips-fold{margin-bottom:18px;}
+  .tips-fold > summary{background:var(--card); border:3px solid var(--line); border-radius:var(--radius); padding:12px 18px; box-shadow:0 6px 0 rgba(241,228,211,.8); font-size:16px; font-weight:800; color:var(--ink);}
+  .tips-fold > summary .fold-meta{font-weight:600;}
+  .tips-fold[open] > summary{border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom:none; box-shadow:none;}
+  .tips-fold .tips{margin:0; border-top-left-radius:0; border-top-right-radius:0;}
+
+  .pair-group{background:var(--card); border:2.5px solid var(--line); border-radius:16px; margin-bottom:12px; overflow:hidden;}
+  .pair-group > summary{padding:13px 16px;}
+  .pair-group > summary .fname{font-size:17px; font-weight:800; color:var(--sky-dark); min-width:0;}
+  .pair-group[open] > summary{border-bottom:1px solid var(--line); background:#FFFDF8;}
+  .pair-group .pair-body{padding:12px 14px 14px;}
+  .pair-group .pair-body .mouth-compare{margin-top:0;}
+
+  .detail-fold > summary{padding:10px 4px; font-size:15px; font-weight:800; color:var(--muted);}
+  .detail-fold .artic-cards{margin-top:4px;}
+
   .mode-cards{display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:640px; margin:0 auto;}
   .mode-card{
     background:#fff; border:3px solid var(--line); border-radius:20px; padding:22px 16px; cursor:pointer;
@@ -321,11 +356,31 @@
 
   @media (max-width:860px){
     .write-layout{grid-template-columns:1fr;}
-    .stage-card{order:-1;}
+    .panel-fold{order:-1;}
+    .stage-card{order:0;}
     .letter-grid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));}
     header h1{font-size:28px;}
     .mode-cards{grid-template-columns:1fr;}
     .pairs-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    header{padding:14px 12px 4px;}
+    header h1{font-size:26px; letter-spacing:2px;}
+    header .sub{display:none;}
+    .tabs{margin:10px auto 14px; gap:8px;}
+    .tab-btn{font-size:15px; padding:9px 14px; box-shadow:0 3px 0 var(--line);}
+    .stage-card{padding:14px 12px 18px;}
+    .panel-summary{padding:12px 14px;}
+    .panel-fold .panel-body{padding:0 14px 14px;}
+    .artic-head{gap:8px;}
+    .artic-big{font-size:38px; min-width:44px;}
+    .artic-play{height:38px; padding:8px 14px; font-size:15px;}
+    .artic-read{font-size:18px;}
+    .quiz-card{padding:16px 14px;}
+    .tips-fold > summary{padding:11px 14px;}
+    .pair-group > summary{padding:12px 14px;}
+    .pair-group .pair-body{padding:10px 10px 12px;}
+    .fold-meta{font-size:12px;}
   }
 </style>
 </head>
@@ -347,14 +402,24 @@
   <!-- ================= 笔顺描红 ================= -->
   <section class="tab-pane active" id="tab-write">
     <div class="write-layout">
-      <aside class="panel">
-        <h3>选一个拼音字母</h3>
-        <span class="group-label">单韵母</span>
-        <div class="letter-grid" id="gridYunmu"></div>
-        <span class="group-label">声母</span>
-        <div class="letter-grid" id="gridShengmu"></div>
-        <p class="hint">小提示：zh、ch、sh 是两个字母组成的声母，分别按 z+h、c+h、s+h 的笔顺来写。</p>
-      </aside>
+      <details class="panel fold panel-fold" id="writePanel">
+        <summary class="panel-summary">
+          <span class="panel-title">选一个拼音字母</span>
+          <span class="cur-chip" id="writePanelCur">a · 单韵母</span>
+          <span class="chev">▾</span>
+        </summary>
+        <div class="panel-body">
+          <details class="fold group-fold" data-group="单韵母">
+            <summary class="fold-head"><span class="group-label">单韵母</span><span class="fold-count">6</span><span class="chev">▾</span></summary>
+            <div class="letter-grid" id="gridYunmu"></div>
+          </details>
+          <details class="fold group-fold" data-group="声母">
+            <summary class="fold-head"><span class="group-label">声母</span><span class="fold-count">20</span><span class="chev">▾</span></summary>
+            <div class="letter-grid" id="gridShengmu"></div>
+          </details>
+          <p class="hint">小提示：zh、ch、sh 是两个字母组成的声母，分别按 z+h、c+h、s+h 的笔顺来写。</p>
+        </div>
+      </details>
 
       <section class="stage-card">
         <div class="stage-head">
@@ -385,11 +450,14 @@
 
   <!-- ================= 前后鼻音 ================= -->
   <section class="tab-pane" id="tab-nasal">
-    <div class="tips">
+    <details class="fold tips-fold">
+      <summary class="fold-head"><span>💡 发音要点</span><span class="fold-meta">前鼻音 -n 与后鼻音 -ng</span><span class="chev">▾</span></summary>
+      <div class="tips">
       <div class="tip-row"><span class="tag front">前鼻音 -n</span><span><b>an、en、in、un、ün</b>：读完时<b>舌尖抵住上齿龈</b>，嘴巴收得扁一点，声音短而轻。</span></div>
       <div class="tip-row"><span class="tag back">后鼻音 -ng</span><span><b>ang、eng、ing、ong</b>：读完时<b>舌根后缩抵住软腭</b>，嘴巴张开一些，声音更响亮、拖得长一点。</span></div>
       <div class="tip-row"><span class="tag front">小窍门</span><span>读“船 chuán”时舌尖往前顶；读“床 chuáng”时舌头往后缩，感受喉咙后面的振动。先听对比，再来闯关！</span></div>
-    </div>
+      </div>
+    </details>
 
     <div class="nasal-tabs">
       <button class="sub-tab active" data-sub="compare" type="button">🎧 对比听</button>
@@ -407,13 +475,16 @@
 
   <!-- ================= 易混读音 ================= -->
   <section class="tab-pane" id="tab-confuse">
-    <div class="tips">
+    <details class="fold tips-fold">
+      <summary class="fold-head"><span>💡 发音要点</span><span class="fold-meta">平舌 / 翘舌 · n / l · 韵母顺序 · ü / u</span><span class="chev">▾</span></summary>
+      <div class="tips">
       <div class="tip-row"><span class="tag front">平舌音 z c s</span><span>舌尖<b>平放</b>，轻轻抵住下门牙背：“早 zǎo、草 cǎo、四 sì”。</span></div>
       <div class="tip-row"><span class="tag back">翘舌音 zh ch sh</span><span>舌尖<b>翘起来</b>，抵住上颚前部：“找 zhǎo、吵 chǎo、是 shì”。</span></div>
       <div class="tip-row"><span class="tag front">鼻音 n · 边音 l</span><span><b>n</b> 气流从鼻子出（捏住鼻子读不出“牛”）；<b>l</b> 舌尖抵上齿龈，气流从舌头两边出来（“流 liú”）。</span></div>
       <div class="tip-row"><span class="tag front">韵母顺序</span><span><b>ei / ie、ui / iu</b> 看清字母先后：杯 bēi / 别 bié；对 duì / 丢 diū。</span></div>
       <div class="tip-row"><span class="tag back">ü 和 u</span><span><b>ü</b> 嘴唇撮圆像吹口哨（绿 lǜ、女 nǚ）；<b>u</b> 嘴唇收圆向前（路 lù、努 nǔ）。</span></div>
-    </div>
+      </div>
+    </details>
 
     <div class="nasal-tabs">
       <button class="sub-tab active" data-sub="compare" type="button">🎧 对比听</button>
@@ -432,10 +503,14 @@
   <!-- ================= 发音口型 ================= -->
   <section class="tab-pane" id="tab-artic">
     <div class="write-layout">
-      <aside class="panel">
-        <h3>按分类选拼音</h3>
-        <div id="articSelector"></div>
-      </aside>
+      <details class="panel fold panel-fold" id="articPanel">
+        <summary class="panel-summary">
+          <span class="panel-title">按分类选拼音</span>
+          <span class="cur-chip" id="articPanelCur">b · 声母</span>
+          <span class="chev">▾</span>
+        </summary>
+        <div class="panel-body" id="articSelector"></div>
+      </details>
       <section class="stage-card">
         <div class="artic-head">
           <div class="artic-big" id="articId">b</div>
@@ -455,12 +530,15 @@
             <div class="anim-chips" id="articAnimChips"></div>
             <div class="anim-legend">🔵 口腔气流　🟢 鼻腔气流　🟠 声带振动（闪动）</div>
           </div>
-          <div class="artic-cards">
-            <div class="artic-item"><div class="artic-ico">👄</div><div><b>口型（嘴唇）</b><p id="articLips"></p></div></div>
-            <div class="artic-item"><div class="artic-ico">👅</div><div><b>舌头</b><p id="articTongue"></p></div></div>
-            <div class="artic-item"><div class="artic-ico">💨</div><div><b>气流与声带</b><p id="articAir"></p></div></div>
-            <div class="artic-item artic-tip"><div class="artic-ico">✨</div><div><b>小窍门</b><p id="articTip"></p></div></div>
-          </div>
+          <details class="fold detail-fold">
+            <summary class="fold-head"><span>📖 发音要点</span><span class="fold-meta">口型 · 舌头 · 气流 · 小窍门</span><span class="chev">▾</span></summary>
+            <div class="artic-cards">
+              <div class="artic-item"><div class="artic-ico">👄</div><div><b>口型（嘴唇）</b><p id="articLips"></p></div></div>
+              <div class="artic-item"><div class="artic-ico">👅</div><div><b>舌头</b><p id="articTongue"></p></div></div>
+              <div class="artic-item"><div class="artic-ico">💨</div><div><b>气流与声带</b><p id="articAir"></p></div></div>
+              <div class="artic-item artic-tip"><div class="artic-ico">✨</div><div><b>小窍门</b><p id="articTip"></p></div></div>
+            </div>
+          </details>
         </div>
         <div class="controls">
           <button class="btn ghost" id="articPrev" type="button">⬅ 上一个</button>
@@ -490,6 +568,9 @@
   const $ = s => document.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // 手机/窄屏：目录折叠默认收紧
+  const mobileMQ = window.matchMedia('(max-width: 860px)');
+  const isMobile = () => mobileMQ.matches;
 
   /* =========================================================
      顶部大 Tab
@@ -531,6 +612,11 @@
     b.addEventListener('click', () => selectLetter(l.id));
     (l.group === '单韵母' ? gridYunmu : gridShengmu).appendChild(b);
   });
+  document.querySelectorAll('#writePanel .group-fold').forEach(d => {
+    const grid = d.querySelector('.letter-grid');
+    const c = d.querySelector('.fold-count');
+    if (grid && c) c.textContent = grid.childElementCount;
+  });
 
   function selectLetter(id){
     curLetter = LETTERS.find(l => l.id === id);
@@ -553,6 +639,17 @@
       list.appendChild(li);
       return li;
     });
+    const activeBtn = document.querySelector('#writePanel .letter-btn.active');
+    if (activeBtn) {
+      const gf = activeBtn.closest('details.group-fold');
+      if (gf) {
+        if (isMobile()) document.querySelectorAll('#writePanel .group-fold').forEach(x => { if (x !== gf) x.open = false; });
+        gf.open = true;
+      }
+    }
+    const chip = $('#writePanelCur');
+    if (chip) chip.textContent = curLetter.id + ' · ' + (curLetter.group === '单韵母' ? '单韵母' : '声母');
+    if (isMobile()) { const p = $('#writePanel'); if (p) p.open = false; }
   }
 
   function buildBoard(letter){
@@ -910,8 +1007,8 @@
     function renderCompare(){
       listEl.innerHTML = '<div style="display:flex; align-items:center; margin:-4px 0 12px;"><label class="slow-toggle"><input type="checkbox" class="slow-cb"> 🐢 慢速播放</label></div>';
       cfg.groups.forEach(g => {
-        const div = document.createElement('div');
-        div.className = 'pair-group';
+        const div = document.createElement('details');
+        div.className = 'pair-group fold';
         const m = cfg.mouth && cfg.mouth[g.key];
         let mouthHTML = '';
         if (m) {
@@ -925,9 +1022,13 @@
             (exHTML ? '<div class="mc-ex">先听对比：' + exHTML + '</div>' : '') +
             '</div>';
         }
-        div.innerHTML = '<h3><span class="fname">' + g.title + '</span> <span style="font-size:13px;color:var(--muted);font-weight:600;">点击卡片听发音</span></h3>' +
-          mouthHTML +
-          '<div class="pairs-grid">' + g.pairs.map(p => '<div class="pair">' + wordButtonHTML(p[0]) + wordButtonHTML(p[1]) + '</div>').join('') + '</div>';
+        div.innerHTML = '<summary class="fold-head">' +
+            '<span class="fname">' + g.title + '</span>' +
+            '<span class="fold-meta">' + g.pairs.length + ' 组对比</span>' +
+            '<span class="chev">▾</span>' +
+          '</summary>' +
+          '<div class="pair-body">' + mouthHTML +
+          '<div class="pairs-grid">' + g.pairs.map(p => '<div class="pair">' + wordButtonHTML(p[0]) + wordButtonHTML(p[1]) + '</div>').join('') + '</div></div>';
         listEl.appendChild(div);
       });
       listEl.addEventListener('click', e => {
@@ -1332,10 +1433,14 @@
   let curArtic = null;
   ARTIC_GROUPS.forEach(g => {
     const items = ARTIC.filter(x => x.group === g);
-    const label = document.createElement('span');
-    label.className = 'group-label';
-    label.textContent = g + '（' + items.length + '）';
-    articSelector.appendChild(label);
+    const fold = document.createElement('details');
+    fold.className = 'fold group-fold';
+    fold.dataset.group = g;
+    const summary = document.createElement('summary');
+    summary.className = 'fold-head';
+    summary.innerHTML = '<span class="group-label">' + g + '</span>' +
+      '<span class="fold-count">' + items.length + '</span><span class="chev">▾</span>';
+    fold.appendChild(summary);
     const grid = document.createElement('div');
     grid.className = 'letter-grid';
     grid.style.marginBottom = '6px';
@@ -1348,7 +1453,8 @@
       b.addEventListener('click', () => showArtic(it.id));
       grid.appendChild(b);
     });
-    articSelector.appendChild(grid);
+    fold.appendChild(grid);
+    articSelector.appendChild(fold);
   });
 
   function showArtic(id){
@@ -1369,6 +1475,17 @@
     $('#articTip').textContent = it.tip;
     mouthAnim.show(it.id);
     document.querySelectorAll('.artic-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+    const activeBtn = document.querySelector('#articPanel .artic-btn.active');
+    if (activeBtn) {
+      const gf = activeBtn.closest('details.group-fold');
+      if (gf) {
+        if (isMobile()) document.querySelectorAll('#articPanel .group-fold').forEach(x => { if (x !== gf) x.open = false; });
+        gf.open = true;
+      }
+    }
+    const chip = $('#articPanelCur');
+    if (chip) chip.textContent = it.id + ' · ' + it.group;
+    if (isMobile()) { const p = $('#articPanel'); if (p) p.open = false; }
   }
   function stepArtic(delta){
     const i = ARTIC.indexOf(curArtic);
@@ -1386,8 +1503,29 @@
   /* =========================================================
      初始化
      ========================================================= */
+  // 同一目录面板内互斥展开（手机端像手风琴目录）
+  document.querySelectorAll('details.group-fold').forEach(d => {
+    d.addEventListener('toggle', () => {
+      if (d.open && isMobile()) {
+        d.parentElement.querySelectorAll('details.group-fold').forEach(o => { if (o !== d) o.open = false; });
+      }
+    });
+  });
+  function initFolds(){
+    const mobile = isMobile();
+    document.querySelectorAll('details.panel-fold, details.tips-fold, details.detail-fold').forEach(d => { d.open = !mobile; });
+    document.querySelectorAll('details.group-fold').forEach(d => {
+      d.open = !mobile || !!d.querySelector('.letter-btn.active');
+    });
+    document.querySelectorAll('#compareList, #confuseCompareList').forEach(list => {
+      list.querySelectorAll('details.pair-group').forEach(d => { d.open = !mobile; });
+    });
+  }
+  if (mobileMQ.addEventListener) mobileMQ.addEventListener('change', initFolds);
+
   selectLetter('a');
   showArtic('b');
+  initFolds();
 })();
 </script>
 <script>
