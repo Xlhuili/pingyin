@@ -225,6 +225,24 @@
   .choice.pinyin-choice .fin{color:var(--coral-dark);}
   .choice.pinyin-choice.correct .fin, .choice.pinyin-choice.wrong .fin{color:inherit;}
   .feedback .py-full{font-size:15px; color:var(--muted); font-weight:600;}
+
+  /* ---------- 发音口型 ---------- */
+  .artic-head{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:8px;}
+  .artic-big{font-size:46px; font-weight:800; color:var(--lav); line-height:1; min-width:56px;}
+  .artic-play{margin-left:auto;}
+  .artic-read{font-size:20px; font-weight:700; color:var(--ink);}
+  .artic-read .lbl{color:var(--muted); font-weight:600; font-size:15px; margin-right:6px;}
+  .artic-note{margin-top:6px; font-size:14px; color:#B36B00; background:#FFF7E6; border-radius:10px; padding:6px 12px; display:inline-block;}
+  .artic-example{margin-top:6px; font-size:16px; color:var(--muted);}
+  .artic-cards{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px;}
+  .artic-item{display:flex; gap:10px; background:var(--bg); border-radius:16px; padding:12px 14px; align-items:flex-start;}
+  .artic-item .artic-ico{font-size:22px; line-height:1.2;}
+  .artic-item b{font-size:14px; color:var(--muted); display:block; margin-bottom:3px;}
+  .artic-item p{margin:0; font-size:16px; line-height:1.6;}
+  .artic-item.artic-tip{background:#FFF1EA;}
+  .artic-item.artic-tip b{color:var(--coral-dark);}
+  .artic-btn{font-size:16px !important; height:42px;}
+  @media (max-width:640px){ .artic-cards{grid-template-columns:1fr;} }
   .choice.correct{background:#E3F8F1; border-color:var(--mint); box-shadow:0 5px 0 var(--mint-dark); color:var(--mint-dark);}
   .choice.wrong{background:#FFE9E4; border-color:var(--coral); box-shadow:0 5px 0 var(--coral-dark); color:var(--coral-dark);}
   .choice:disabled{cursor:default; opacity:.75;}
@@ -273,13 +291,14 @@
 
 <header>
   <h1>拼音小乐园</h1>
-  <div class="sub">pīn yīn xiǎo lè yuán · 笔顺描红 &amp; 前后鼻音 &amp; 易混读音</div>
+  <div class="sub">pīn yīn xiǎo lè yuán · 笔顺描红 &amp; 前后鼻音 &amp; 易混读音 &amp; 发音口型</div>
 </header>
 
 <nav class="tabs">
   <button class="tab-btn active" data-tab="write" type="button">✍️ 笔顺描红</button>
   <button class="tab-btn" data-tab="nasal" type="button">👂 前后鼻音</button>
   <button class="tab-btn" data-tab="confuse" type="button">🎯 易混读音</button>
+  <button class="tab-btn" data-tab="artic" type="button">👄 发音口型</button>
 </nav>
 
 <main>
@@ -367,6 +386,39 @@
       <div class="quiz-card" id="confuseQuizCard"></div>
     </div>
   </section>
+
+  <!-- ================= 发音口型 ================= -->
+  <section class="tab-pane" id="tab-artic">
+    <div class="write-layout">
+      <aside class="panel">
+        <h3>按分类选拼音</h3>
+        <div id="articSelector"></div>
+      </aside>
+      <section class="stage-card">
+        <div class="artic-head">
+          <div class="artic-big" id="articId">b</div>
+          <div class="meta">
+            <span class="badge zone" id="articGroup">声母</span>
+            <span class="badge count" id="articPlace">双唇音</span>
+          </div>
+          <button class="btn primary artic-play" id="articPlay" type="button">🔊 听发音</button>
+        </div>
+        <div class="artic-read" id="articRead"></div>
+        <div class="artic-note" id="articNote" style="display:none"></div>
+        <div class="artic-example" id="articExample"></div>
+        <div class="artic-cards">
+          <div class="artic-item"><div class="artic-ico">👄</div><div><b>口型（嘴唇）</b><p id="articLips"></p></div></div>
+          <div class="artic-item"><div class="artic-ico">👅</div><div><b>舌头</b><p id="articTongue"></p></div></div>
+          <div class="artic-item"><div class="artic-ico">💨</div><div><b>气流与声带</b><p id="articAir"></p></div></div>
+          <div class="artic-item artic-tip"><div class="artic-ico">✨</div><div><b>小窍门</b><p id="articTip"></p></div></div>
+        </div>
+        <div class="controls">
+          <button class="btn ghost" id="articPrev" type="button">⬅ 上一个</button>
+          <button class="btn ghost" id="articNext" type="button">下一个 ➡</button>
+        </div>
+      </section>
+    </div>
+  </section>
 </main>
 
 <!-- 视频弹层 -->
@@ -380,6 +432,7 @@
 <div id="printSheet"></div>
 
 <script src="letters.js"></script>
+<script src="artic.js"></script>
 <script>
 (function(){
   'use strict';
@@ -435,7 +488,7 @@
     clearCanvas();
     buildBoard(curLetter);
     showModel();
-    document.querySelectorAll('.letter-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+    document.querySelectorAll('#gridYunmu .letter-btn, #gridShengmu .letter-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
     $('#curLetter').textContent = curLetter.id;
     $('#curZone').textContent = curLetter.zone;
     $('#curCount').textContent = curLetter.strokes.length + ' 笔';
@@ -1103,9 +1156,65 @@
   });
 
   /* =========================================================
+     发音口型
+     ========================================================= */
+  const articSelector = $('#articSelector');
+  let curArtic = null;
+  ARTIC_GROUPS.forEach(g => {
+    const items = ARTIC.filter(x => x.group === g);
+    const label = document.createElement('span');
+    label.className = 'group-label';
+    label.textContent = g + '（' + items.length + '）';
+    articSelector.appendChild(label);
+    const grid = document.createElement('div');
+    grid.className = 'letter-grid';
+    grid.style.marginBottom = '6px';
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'letter-btn artic-btn';
+      b.dataset.id = it.id;
+      b.textContent = it.id;
+      b.addEventListener('click', () => showArtic(it.id));
+      grid.appendChild(b);
+    });
+    articSelector.appendChild(grid);
+  });
+
+  function showArtic(id){
+    const it = ARTIC.find(x => x.id === id);
+    if (!it) return;
+    curArtic = it;
+    $('#articId').textContent = it.id;
+    $('#articGroup').textContent = it.group;
+    $('#articPlace').textContent = it.place;
+    $('#articRead').innerHTML = '<span class="lbl">' + it.readLabel + '</span>' + it.read;
+    const noteEl = $('#articNote');
+    noteEl.style.display = it.note ? 'inline-block' : 'none';
+    noteEl.textContent = it.note || '';
+    $('#articExample').textContent = '例字 / 例词：' + it.example;
+    $('#articLips').textContent = it.lips;
+    $('#articTongue').textContent = it.tongue;
+    $('#articAir').textContent = it.air;
+    $('#articTip').textContent = it.tip;
+    document.querySelectorAll('.artic-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  }
+  function stepArtic(delta){
+    const i = ARTIC.indexOf(curArtic);
+    const j = (i + delta + ARTIC.length) % ARTIC.length;
+    showArtic(ARTIC[j].id);
+  }
+  $('#articPlay').addEventListener('click', () => {
+    if (curArtic) playSlug(curArtic.audio, false);
+  });
+  $('#articPrev').addEventListener('click', () => stepArtic(-1));
+  $('#articNext').addEventListener('click', () => stepArtic(1));
+
+  /* =========================================================
      初始化
      ========================================================= */
   selectLetter('a');
+  showArtic('b');
 })();
 </script>
 </body>

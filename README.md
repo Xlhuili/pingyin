@@ -5,6 +5,7 @@ A self-contained offline pinyin learning tool for first graders, focused on two 
 1. **Stroke order & tracing** — all 26 pinyin letters, four-line three-grid (四线三格) layout, animated stroke order with stroke names, freehand tracing, printable tracing worksheets, and one MP4 video per letter.
 2. **Front vs. back nasal finals** — listening comparison cards and a 10-question quiz for an/ang, en/eng, in/ing, uan/uang, un/ong.
 3. **Confusing sounds** — listening comparison cards and two quiz modes (pick the spelled pinyin / pick the right character) for z/zh, c/ch, s/sh, n/l, ei/ie, ui/iu, ü/u (34 word pairs).
+4. **Pronunciation & mouth movements** — all 63 pinyin items grouped by category (23 initials, 6 simple finals, 8 compound finals, 1 special final er, 5 front nasals, 4 back nasals, 16 whole-syllable recognition items), each with audio, reading (呼读音/范读/整体认读), examples, and detailed articulation notes (lip shape, tongue position, airflow & voicing, practice tip).
 
 ## How to use
 
@@ -33,13 +34,15 @@ Management commands:
 
 - `index.html` — the whole app (UI, stroke animation, tracing canvas, nasal-final game).
 - `letters.js` — stroke-order data (SVG paths, stroke names, zones, tips) for all 26 letters.
+- `artic.js` — pronunciation data for all 63 pinyin items (category, reading, examples, lip/tongue/airflow notes, practice tip).
 - `video.html` — deterministic 720x720 render page used to generate the MP4s.
-- `audio/` — pronunciation clips for both listening modules (macOS Tingting TTS, one clip per unique word syllable; 111 files).
+- `audio/` — pronunciation clips for all modules (macOS Tingting TTS; 174 files).
 - `videos/` — 26 per-letter MP4s + `all.mp4`.
 - `scripts/`
   - `serve.sh` — serve the app on the Tailscale address (used by the LaunchAgent).
   - `gen_audio.sh` — regenerate the nasal-final pronunciation clips.
   - `gen_audio_confuse.sh` — generate the confusing-sounds clips (skips slugs that already exist).
+  - `gen_audio_artic.sh` — generate the articulation-module clips (initials, finals, whole-syllable items; skips existing slugs).
   - `make_videos.mjs` — re-render all letter videos + `all.mp4` (`node scripts/make_videos.mjs [letter ...]`).
   - `cdp.mjs`, `shot.mjs`, `test_ui.mjs` — minimal DevTools-protocol helpers, screenshot tool, and UI smoke test (`node scripts/test_ui.mjs`).
   - `preview.html` — contact sheet of all 26 letters.

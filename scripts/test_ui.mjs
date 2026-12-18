@@ -17,7 +17,7 @@ try {
   // 1. select every letter & ensure no errors + stroke count right
   const letterCheck = await b.evaluate(`(() => {
     const out = [];
-    document.querySelectorAll('.letter-btn').forEach(btn => {
+    document.querySelectorAll('#tab-write .letter-btn').forEach(btn => {
       btn.click();
       const paths = document.querySelectorAll('#board .model-stroke').length;
       const badges = document.querySelectorAll('#board .badge-g').length;
@@ -30,7 +30,7 @@ try {
   check('all letter strokes/badges match', letterCheck.every(x => x[1]), JSON.stringify(letterCheck.filter(x => !x[1])));
 
   // 2. play animation for 'a'
-  await b.evaluate(`document.querySelector('.letter-btn[data-id=a]').click(); document.getElementById('btnPlay').click();`);
+  await b.evaluate(`document.querySelector('#tab-write .letter-btn[data-id=a]').click(); document.getElementById('btnPlay').click();`);
   await sleep(400);
   const midPlay = await b.evaluate(`({pen: +document.querySelector('#board > circle').style.opacity, playing: document.getElementById('btnPlay').disabled})`);
   check('playback starts (pen visible, button disabled)', midPlay.playing === true, JSON.stringify(midPlay));
@@ -129,6 +129,40 @@ try {
   await sleep(120);
   const cpick = await b.evaluate(`({choices: document.querySelectorAll('#confuseQuizCard .hanzi-choice').length, prompt: document.querySelector('#confuseQuizCard .prompt').textContent})`);
   check('confuse pick mode renders 2 hanzi choices', cpick.choices === 2 && cpick.prompt.includes('哪一个字'), JSON.stringify(cpick));
+
+  // 10. articulation module
+  await b.evaluate(`document.querySelector('[data-tab=artic]').click()`);
+  const artCount = await b.evaluate(`document.querySelectorAll('#articSelector .artic-btn').length`);
+  check('artic selector has 63 buttons', artCount === 63, artCount);
+  const artAll = await b.evaluate(`(() => {
+    const out = {bad: [], groups: {}};
+    document.querySelectorAll('#articSelector .artic-btn').forEach(btn => {
+      btn.click();
+      const id = document.getElementById('articId').textContent;
+      const g = document.getElementById('articGroup').textContent;
+      const fields = ['articLips','articTongue','articAir','articTip','articExample','articRead'].map(k => document.getElementById(k).textContent.trim());
+      out.groups[g] = (out.groups[g] || 0) + 1;
+      if (id !== btn.dataset.id || fields.some(f => !f)) out.bad.push(btn.dataset.id);
+    });
+    return out;
+  })()`);
+  check('all 63 artic items render full mouth details', artAll.bad.length === 0, JSON.stringify(artAll.bad));
+  check('artic groups split as 23/6/8/1/5/4/16',
+    JSON.stringify(artAll.groups) === JSON.stringify({'声母':23,'单韵母':6,'复韵母':8,'特殊韵母':1,'前鼻韵母':5,'后鼻韵母':4,'整体认读音节':16}),
+    JSON.stringify(artAll.groups));
+  await b.evaluate(`document.querySelector('.artic-btn[data-id=b]').click()`);
+  await b.evaluate(`document.getElementById('articPrev').click()`);
+  const wrapped = await b.evaluate(`document.getElementById('articId').textContent`);
+  check('artic prev wraps to last item (ying)', wrapped === 'ying', wrapped);
+  await b.evaluate(`document.getElementById('articNext').click()`);
+  const wrapped2 = await b.evaluate(`document.getElementById('articId').textContent`);
+  check('artic next wraps back to b', wrapped2 === 'b', wrapped2);
+  await b.evaluate(`document.querySelector('.artic-btn[data-id=eng]').click()`);
+  const engNote = await b.evaluate(`({id: document.getElementById('articId').textContent, note: document.getElementById('articNote').style.display, text: document.getElementById('articNote').textContent, place: document.getElementById('articPlace').textContent})`);
+  check('artic eng shows example-reading note', engNote.id === 'eng' && engNote.note !== 'none' && engNote.text.includes('dēng'), JSON.stringify(engNote));
+  await b.evaluate(`document.querySelector('.artic-btn[data-id=zh]').click()`);
+  writeFileSync('/tmp/ui_artic.png', await b.screenshot());
+  await b.evaluate(`document.getElementById('articPlay').click()`);
 
   const errs = await b.evaluate(`window.__errs`);
   check('no runtime JS errors', errs.length === 0, JSON.stringify(errs));
