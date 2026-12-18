@@ -161,6 +161,21 @@
   .tag.back{background:#FFEEDB; color:#B36B00;}
 
   .pair-group{margin-bottom:20px;}
+  .mouth-compare{background:#fff; border:2.5px solid var(--line); border-radius:18px; padding:12px 14px; margin-bottom:12px;}
+  .mc-cols{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .mc-side{border-radius:14px; padding:10px 12px;}
+  .mc-side.front{background:#F5FBFF; border:2px solid #BFE0FA;}
+  .mc-side.back{background:#FFFBF2; border:2px solid #FFE0B3;}
+  .mc-title{font-size:16px; font-weight:800; margin-bottom:6px; color:var(--sky-dark);}
+  .mc-side.back .mc-title{color:#B36B00;}
+  .mc-row{display:flex; gap:8px; font-size:14.5px; line-height:1.55; margin:4px 0;}
+  .mc-row b{flex:none; color:var(--muted); font-weight:700; width:34px;}
+  .mc-compare{margin-top:10px; background:#FFF1EA; border-radius:12px; padding:9px 12px; font-size:14.5px; line-height:1.6; color:var(--ink);}
+  .mc-compare b{color:var(--coral-dark);}
+  .mc-ex{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:9px; font-size:13.5px; color:var(--muted); font-weight:600;}
+  .mouth-hint{margin-top:12px; background:#F1EEFF; color:#4B3FA8; border-radius:12px; padding:9px 12px; font-size:14.5px; line-height:1.6; text-align:left;}
+  .mouth-hint b{color:var(--lav);}
+  @media (max-width:640px){ .mc-cols{grid-template-columns:1fr;} }
   .pair-group h3{margin:0 0 10px; font-size:18px; display:flex; align-items:center; gap:10px;}
   .pair-group h3 .fname{color:var(--sky-dark);}
   .pair-group h3 .bname{color:#B36B00;}
@@ -771,6 +786,14 @@
   /* =========================================================
      听辨模块公用：音频 & 单词卡
      ========================================================= */
+  function mouthSideHTML(side, cls){
+    return '<div class="mc-side ' + cls + '">' +
+      '<div class="mc-title">' + side.label + '</div>' +
+      '<div class="mc-row"><b>口型</b><span>' + side.lips + '</span></div>' +
+      '<div class="mc-row"><b>舌头</b><span>' + side.tongue + '</span></div>' +
+      '<div class="mc-row"><b>气流</b><span>' + side.air + '</span></div>' +
+      '</div>';
+  }
   let currentAudio = null;
   function stopNarration(){
     if (currentAudio) { try { currentAudio.pause(); } catch(_){} }
@@ -825,9 +848,14 @@
     const listEl = cfg.listEl;
     const quizEl = cfg.quizEl;
     const pairs = [];
+    const allWords = {};
     cfg.groups.forEach(g => g.pairs.forEach(p => {
       if (!p[0].side) p[0].side = 'front';
       if (!p[1].side) p[1].side = 'back';
+      if (!p[0].group) p[0].group = g.key;
+      if (!p[1].group) p[1].group = g.key;
+      allWords[p[0].slug] = p[0];
+      allWords[p[1].slug] = p[1];
       pairs.push(p);
     }));
     const modes = cfg.modes;
@@ -848,11 +876,27 @@
       cfg.groups.forEach(g => {
         const div = document.createElement('div');
         div.className = 'pair-group';
+        const m = cfg.mouth && cfg.mouth[g.key];
+        let mouthHTML = '';
+        if (m) {
+          const exHTML = (m.ex || []).map(slug => {
+            const w = allWords[slug];
+            return w ? '<button type="button" class="btn ghost small mouth-ex" data-slug="' + slug + '">🔊 ' + w.h + ' ' + w.py + '</button>' : '';
+          }).join('');
+          mouthHTML = '<div class="mouth-compare">' +
+            '<div class="mc-cols">' + mouthSideHTML(m.a, 'front') + mouthSideHTML(m.b, 'back') + '</div>' +
+            '<div class="mc-compare"><b>🔄 对比动作：</b>' + m.compare + '</div>' +
+            (exHTML ? '<div class="mc-ex">先听对比：' + exHTML + '</div>' : '') +
+            '</div>';
+        }
         div.innerHTML = '<h3><span class="fname">' + g.title + '</span> <span style="font-size:13px;color:var(--muted);font-weight:600;">点击卡片听发音</span></h3>' +
+          mouthHTML +
           '<div class="pairs-grid">' + g.pairs.map(p => '<div class="pair">' + wordButtonHTML(p[0]) + wordButtonHTML(p[1]) + '</div>').join('') + '</div>';
         listEl.appendChild(div);
       });
       listEl.addEventListener('click', e => {
+        const exBtn = e.target.closest('.mouth-ex');
+        if (exBtn) { playSlug(exBtn.dataset.slug, slow, exBtn); return; }
         const card = e.target.closest('.word');
         if (!card) return;
         playSlug(card.dataset.slug, slow, card);
@@ -937,6 +981,8 @@
         else if (c === btn) c.classList.add('wrong');
       });
       const other = q.pair[0].slug === q.target.slug ? q.pair[1] : q.pair[0];
+      const mouth = cfg.mouth && cfg.mouth[q.target.group];
+      const mouthHTML = mouth ? '<div class="mouth-hint"><b>👄 对比动作：</b>' + mouth.compare + '</div>' : '';
       const fb = quizEl.querySelector('#quizFeedback');
       fb.classList.remove('hidden');
       fb.innerHTML =
@@ -950,6 +996,7 @@
         '  <button type="button" class="btn ghost small" data-pair-slug="' + q.target.slug + '">🔊 再听 ' + q.target.h + '</button>' +
         '  <button type="button" class="btn ghost small" data-pair-slug="' + other.slug + '">🔊 对比 ' + other.h + '</button>' +
         '</div>' +
+        mouthHTML +
         '<div style="margin-top:14px;"><button type="button" class="btn primary" id="quizNext">' + (quiz.idx + 1 < quiz.questions.length ? '下一题 →' : '看成绩 🏆') + '</button></div>';
       fb.querySelectorAll('[data-pair-slug]').forEach(b => b.addEventListener('click', () => playSlug(b.dataset.pairSlug, false)));
       fb.querySelector('#quizNext').addEventListener('click', () => {
@@ -1110,12 +1157,97 @@
   ];
 
   /* =========================================================
+     前后鼻音 · 口型与对比动作
+     ========================================================= */
+  const NASAL_MOUTH = {
+    'an-ang': {
+      a: { label:'前鼻音 an', lips:'先张大嘴发 a，收尾时嘴巴收小、略扁。', tongue:'先放低舌面，再舌尖抬起抵住上齿龈。', air:'收尾气流从鼻腔出，声音短而闷。' },
+      b: { label:'后鼻音 ang', lips:'先张大嘴发 a，收尾时嘴巴保持张开较大，不闭口。', tongue:'先放低舌面，再舌根抬起抵住软腭，舌尖放平。', air:'收尾气流从鼻腔出，声音响亮、拖得长。' },
+      compare:'开头都张大嘴发 a；收尾分岔：an 舌尖往前顶、嘴巴收扁；ang 舌根往后缩、嘴巴继续张开。',
+      ex:['an1','ang2']
+    },
+    'en-eng': {
+      a: { label:'前鼻音 en', lips:'先半张嘴发 e，收尾时嘴巴收小、微扁。', tongue:'舌根微抬发 e，再舌尖抬起抵住上齿龈。', air:'收尾气流从鼻腔出，声音短而闷。' },
+      b: { label:'后鼻音 eng', lips:'先半张嘴发 e，收尾时嘴巴保持半张，不闭紧。', tongue:'舌根先微抬，再向后抬起抵住软腭，舌尖放平。', air:'收尾气流从鼻腔出，声音较响亮。' },
+      compare:'en：舌尖向前顶住上齿龈、嘴变扁；eng：舌根向后抬起抵住软腭、嘴保持半张。',
+      ex:['shen1','sheng1']
+    },
+    'in-ing': {
+      a: { label:'前鼻音 in', lips:'嘴角展开、牙齿对齐，整个音嘴巴都扁。', tongue:'舌面前部先抬高发 i，再舌尖抵住上齿龈。', air:'收尾气流从鼻腔出，声音短而闷。' },
+      b: { label:'后鼻音 ing', lips:'嘴角展开、牙齿对齐，收尾时仍较扁但不闭紧。', tongue:'舌面前部先抬高发 i，再舌根抬起抵住软腭，舌尖放下。', air:'收尾气流从鼻腔出，声音较响亮。' },
+      compare:'开头都是扁扁的 i；收尾：in 舌尖顶住上牙床；ing 舌根往后抬、舌尖放下。',
+      ex:['xin1','xing1']
+    },
+    'uan-uang': {
+      a: { label:'前鼻音 uan', lips:'撮圆唇发 u，滑向 a 张大嘴，收尾时嘴巴收小、略扁。', tongue:'舌根抬起发 u，滑向 a，最后舌尖抵住上齿龈。', air:'收尾气流从鼻腔出，声音短而闷。' },
+      b: { label:'后鼻音 uang', lips:'撮圆唇发 u，滑向 a 张大嘴，收尾时嘴巴保持张开。', tongue:'舌根发 u，放低发 a，再把舌根抬起抵住软腭。', air:'收尾气流从鼻腔出，声音响亮、拖得长。' },
+      compare:'uan：u → a → 舌尖顶上牙床收 -n；uang：u → a → 舌根后抬抵软腭收 -ng。',
+      ex:['chuan2','chuang2']
+    },
+    'un-ong': {
+      a: { label:'前鼻音 un（uen）', lips:'撮圆唇发 u，再半张发轻短的 e，收尾嘴巴变小。', tongue:'舌根发 u，轻短发 e，最后舌尖抵住上齿龈。', air:'中间 e 轻短，收尾气流从鼻腔出。' },
+      b: { label:'后鼻音 ong', lips:'双唇收圆发 o，收尾保持圆形。', tongue:'舌根后缩发 o，再抬起抵住软腭，舌尖放平。', air:'收尾气流从鼻腔出，声音响亮。' },
+      compare:'un 口型先圆后扁、舌尖向前顶住上牙床；ong 嘴唇一直圆、舌根向后抬起抵软腭。',
+      ex:['chun1','chong1']
+    }
+  };
+
+  /* =========================================================
+     易混读音 · 口型与对比动作
+     ========================================================= */
+  const CONFUSE_MOUTH = {
+    'z-zh': {
+      a: { label:'平舌音 z', lips:'嘴唇自然放松，不圆唇。', tongue:'舌尖平伸，抵住上齿背，然后松开留窄缝。', air:'较弱气流从窄缝挤出，声带不振动。' },
+      b: { label:'翘舌音 zh', lips:'嘴唇微微收圆。', tongue:'舌尖向上翘起，抵住硬腭前部（上牙床再往后一点），再松开留窄缝。', air:'较弱气流从窄缝挤出，声带不振动。' },
+      compare:'z：舌尖平放、向前抵上齿背；zh：舌尖翘起、向后抵硬腭前部。照镜子看舌尖有没有翘起来。',
+      ex:['zao3','zhao3']
+    },
+    'c-ch': {
+      a: { label:'平舌音 c', lips:'嘴唇自然放松，不圆唇。', tongue:'舌尖平伸抵住上齿背，然后松开留窄缝。', air:'较强气流从窄缝冲出，声带不振动。' },
+      b: { label:'翘舌音 ch', lips:'嘴唇微微收圆。', tongue:'舌尖翘起抵住硬腭前部，然后放松留窄缝。', air:'很强气流从窄缝冲出，声带不振动。' },
+      compare:'c：舌尖平伸抵上齿背、气流强；ch：舌尖翘起抵硬腭前部、气流强。',
+      ex:['ca1','cha1']
+    },
+    's-sh': {
+      a: { label:'平舌音 s', lips:'嘴唇自然放松。', tongue:'舌尖平伸，靠近上齿背，留一条窄缝。', air:'气流从窄缝摩擦挤出，声带不振动。' },
+      b: { label:'翘舌音 sh', lips:'嘴唇微微收圆。', tongue:'舌尖翘起，靠近硬腭前部，留一条窄缝。', air:'气流从窄缝摩擦挤出，声带不振动。' },
+      compare:'s：舌尖平放靠近上齿背；sh：舌尖翘起靠近硬腭前部，嘴唇微微收圆。',
+      ex:['san1','shan1']
+    },
+    'n-l': {
+      a: { label:'鼻音 n', lips:'嘴巴自然张开。', tongue:'舌尖抵住上齿龈，挡住口腔通路。', air:'气流全部从鼻腔出来，声带振动。' },
+      b: { label:'边音 l', lips:'嘴巴自然张开。', tongue:'舌尖抵住上齿龈，舌头两边留出空隙。', air:'气流从舌头两边流出，声带振动。' },
+      compare:'舌位一样都抵上齿龈，区别在气流：n 从鼻子出（捏鼻读不出）；l 从舌头两边出（捏鼻还能读）。',
+      ex:['niu2','liu2']
+    },
+    'ei-ie': {
+      a: { label:'韵母 ei', lips:'先半张嘴（e），再嘴角展开（i）。', tongue:'先舌根微抬发 e，再舌面前部抬起滑向 i。', air:'e 响亮，i 轻短。' },
+      b: { label:'韵母 ie', lips:'先嘴角展开（i），再到半张嘴（e）。', tongue:'舌面前部先抬高发 i，再滑向舌根微抬的 e。', air:'i 轻短，e 响亮。' },
+      compare:'都是 e 和 i，先后顺序相反：ei 先 e 后 i（嘴由半开变扁）；ie 先 i 后 e（嘴由扁变半开）。',
+      ex:['bei1','bie2']
+    },
+    'ui-iu': {
+      a: { label:'韵母 ui（uei）', lips:'双唇撮圆（u）→ 半张（e）→ 嘴角展开（i）。', tongue:'舌根抬起发 u → 轻短发 e → 舌面前部抬高滑向 i。', air:'中间 e 又轻又短。' },
+      b: { label:'韵母 iu（iou）', lips:'嘴角展开（i）→ 撮圆（o、u）。', tongue:'舌面前部抬高发 i → 发响亮的 ou → 舌根抬起收 u。', air:'中间 o 响亮。' },
+      compare:'ui：u → e → i，口型“圆 → 半开 → 扁”；iu：i → o → u，口型“扁 → 圆 → 更圆”，方向正好相反。',
+      ex:['dui4','diu1']
+    },
+    'ü-u': {
+      a: { label:'韵母 ü', lips:'双唇撮成小圆孔，像吹口哨。', tongue:'舌尖抵下齿背，舌面前部高高抬起靠近硬腭。', air:'气流从撮圆的双唇流出，声带振动。' },
+      b: { label:'韵母 u', lips:'双唇收拢成小圆孔并向前突出。', tongue:'舌头后缩，舌面后部抬高靠近软腭。', air:'气流从圆唇流出，声带振动。' },
+      compare:'嘴唇都圆，用舌头分：ü 舌头在前、撮小圆孔；u 舌头后缩、嘴唇更向前突。先发 i 再撮唇就是 ü。',
+      ex:['lv4','lu4']
+    }
+  };
+
+  /* =========================================================
      模块实例
      ========================================================= */
   createDrill({
     listEl: document.getElementById('compareList'),
     quizEl: document.getElementById('quizCard'),
     groups: NASAL_GROUPS,
+    mouth: NASAL_MOUTH,
     modes: [
       {
         id:'type', emoji:'🧐', title:'听音分前后', desc:'听一听，判断它是前鼻音还是后鼻音',
@@ -1139,6 +1271,7 @@
     listEl: document.getElementById('confuseCompareList'),
     quizEl: document.getElementById('confuseQuizCard'),
     groups: CONFUSE_GROUPS,
+    mouth: CONFUSE_MOUTH,
     modes: [
       {
         id:'pinyin', emoji:'🔤', title:'听音选拼音', desc:'听一听，选出拼写正确的拼音',

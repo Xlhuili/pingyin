@@ -3,8 +3,8 @@
 A self-contained offline pinyin learning tool for first graders, focused on two common weak spots:
 
 1. **Stroke order & tracing** — all 26 pinyin letters, four-line three-grid (四线三格) layout, animated stroke order with stroke names, freehand tracing, printable tracing worksheets, and one MP4 video per letter.
-2. **Front vs. back nasal finals** — listening comparison cards and a 10-question quiz for an/ang, en/eng, in/ing, uan/uang, un/ong.
-3. **Confusing sounds** — listening comparison cards and two quiz modes (pick the spelled pinyin / pick the right character) for z/zh, c/ch, s/sh, n/l, ei/ie, ui/iu, ü/u (34 word pairs).
+2. **Front vs. back nasal finals** — listening comparison cards, a mouth-movement comparison card for each group (lips / tongue / airflow side by side + an action-contrast line), and a 10-question quiz for an/ang, en/eng, in/ing, uan/uang, un/ong; quiz feedback repeats the mouth-action contrast.
+3. **Confusing sounds** — listening comparison cards with the same mouth-movement comparison cards, and two quiz modes (pick the spelled pinyin / pick the right character) for z/zh, c/ch, s/sh, n/l, ei/ie, ui/iu, ü/u (34 word pairs); quiz feedback repeats the mouth-action contrast.
 4. **Pronunciation & mouth movements** — all 63 pinyin items grouped by category (23 initials, 6 simple finals, 8 compound finals, 1 special final er, 5 front nasals, 4 back nasals, 16 whole-syllable recognition items), each with audio, reading (呼读音/范读/整体认读), examples, and detailed articulation notes (lip shape, tongue position, airflow & voicing, practice tip).
 
 ## How to use

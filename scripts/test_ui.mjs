@@ -60,6 +60,18 @@ try {
   await b.evaluate(`document.querySelector('[data-tab=nasal]').click()`);
   const pairs = await b.evaluate(`document.querySelectorAll('#compareList .word').length`);
   check('compare list has 50 words', pairs === 50, pairs);
+  const nasalMouth = await b.evaluate(`(() => {
+    const blocks = [...document.querySelectorAll('#compareList .mouth-compare')];
+    return blocks.map(b => ({
+      sides: b.querySelectorAll('.mc-side').length,
+      rows: b.querySelectorAll('.mc-row').length,
+      compare: (b.querySelector('.mc-compare')?.textContent || '').length,
+      ex: b.querySelectorAll('.mouth-ex').length
+    }));
+  })()`);
+  check('nasal compare has 5 mouth-comparison blocks', nasalMouth.length === 5, nasalMouth.length);
+  check('nasal mouth blocks complete (2 sides, 6 rows, compare text, 2 ex buttons)',
+    nasalMouth.every(m => m.sides === 2 && m.rows === 6 && m.compare > 10 && m.ex === 2), JSON.stringify(nasalMouth));
 
   // 7. quiz: type mode flow
   await b.evaluate(`document.querySelector('.sub-tab[data-sub=quiz]').click()`);
@@ -73,7 +85,11 @@ try {
     await sleep(60);
     const fb = await b.evaluate(`!!document.querySelector('#quizFeedback .verdict')`);
     if (!fb) check('feedback shown q' + (i + 1), false);
-    if (i === 0) writeFileSync('/tmp/ui_quiz_feedback.png', await b.screenshot());
+    if (i === 0) {
+      const mh = await b.evaluate(`document.querySelector('#quizFeedback .mouth-hint')?.textContent || ''`);
+      check('nasal quiz feedback shows mouth-action hint', mh.includes('对比动作'), mh.slice(0, 40));
+      writeFileSync('/tmp/ui_quiz_feedback.png', await b.screenshot());
+    }
     await b.evaluate(`document.getElementById('quizNext').click()`);
     await sleep(80);
   }
@@ -96,6 +112,19 @@ try {
   await b.evaluate(`document.querySelector('[data-tab=confuse]').click()`);
   const cw = await b.evaluate(`document.querySelectorAll('#confuseCompareList .word').length`);
   check('confuse compare list has 68 words', cw === 68, cw);
+  const confuseMouth = await b.evaluate(`(() => {
+    const blocks = [...document.querySelectorAll('#confuseCompareList .mouth-compare')];
+    return blocks.map(b => ({
+      sides: b.querySelectorAll('.mc-side').length,
+      rows: b.querySelectorAll('.mc-row').length,
+      compare: (b.querySelector('.mc-compare')?.textContent || '').length,
+      ex: b.querySelectorAll('.mouth-ex').length
+    }));
+  })()`);
+  check('confuse compare has 7 mouth-comparison blocks', confuseMouth.length === 7, confuseMouth.length);
+  check('confuse mouth blocks complete (2 sides, 6 rows, compare text, 2 ex buttons)',
+    confuseMouth.every(m => m.sides === 2 && m.rows === 6 && m.compare > 10 && m.ex === 2), JSON.stringify(confuseMouth));
+  writeFileSync('/tmp/ui_confuse_mouth.png', await b.screenshot());
   await b.evaluate(`document.querySelector('#tab-confuse .sub-tab[data-sub=quiz]').click()`);
   const paneSwitch = await b.evaluate(`({c: document.getElementById('confuse-compare').style.display, q: document.getElementById('confuse-quiz').style.display})`);
   check('confuse sub-tab switch shows quiz pane', paneSwitch.c === 'none' && paneSwitch.q !== 'none', JSON.stringify(paneSwitch));
@@ -108,8 +137,9 @@ try {
   writeFileSync('/tmp/ui_confuse_quiz.png', await b.screenshot());
   await b.evaluate(`document.querySelector('#confuseQuizCard .pinyin-choice').click()`);
   await sleep(100);
-  const cf = await b.evaluate(`({verdict: document.querySelector('#confuseQuizCard .verdict')?.textContent, compare: document.querySelectorAll('#confuseQuizCard .compare-btns .btn').length, tag: document.querySelector('#confuseQuizCard .answer-word .tag')?.textContent})`);
+  const cf = await b.evaluate(`({verdict: document.querySelector('#confuseQuizCard .verdict')?.textContent, compare: document.querySelectorAll('#confuseQuizCard .compare-btns .btn').length, tag: document.querySelector('#confuseQuizCard .answer-word .tag')?.textContent, mouth: document.querySelector('#confuseQuizCard .mouth-hint')?.textContent || ''})`);
   check('confuse pinyin feedback with tag + compare buttons', !!cf.verdict && cf.compare === 2 && !!cf.tag, JSON.stringify(cf));
+  check('confuse quiz feedback shows mouth-action hint', cf.mouth.includes('对比动作'), cf.mouth.slice(0, 40));
   writeFileSync('/tmp/ui_confuse_feedback.png', await b.screenshot());
   // finish the 10-question round
   for (let i = 0; i < 10; i++) {
