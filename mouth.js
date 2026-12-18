@@ -156,9 +156,10 @@ const MOUTH_ANIMS = {
     // 牙齿
     '<rect x="66" y="106" width="16" height="15" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
     '<rect x="69" y="145" width="15" height="13" rx="3" fill="#fff" stroke="#E6D3C2" stroke-width="2"/>' +
-    // 口腔内部与嘴唇
+    // 口腔内部与上下嘴唇
     '<ellipse id="maMouth" fill="#7C3340"/>' +
-    '<ellipse id="maLips" fill="none" stroke="#F28B82" stroke-width="6"/>' +
+    '<ellipse id="maLipUp" fill="#F58E8E" stroke="#DE6C6C" stroke-width="2"/>' +
+    '<ellipse id="maLipDown" fill="#F58E8E" stroke="#DE6C6C" stroke-width="2"/>' +
     // 声带振动光点
     '<circle id="maVoice" cx="232" cy="160" r="5" fill="#FFB020"/>' +
     // 气流箭头
@@ -173,7 +174,8 @@ const MOUTH_ANIMS = {
     const refs = {
       tongue: svg.querySelector('#maTongue'),
       mouth: svg.querySelector('#maMouth'),
-      lips: svg.querySelector('#maLips'),
+      lipUp: svg.querySelector('#maLipUp'),
+      lipDown: svg.querySelector('#maLipDown'),
       oral: svg.querySelector('#maOral'),
       nasal: svg.querySelector('#maNasal'),
       voice: svg.querySelector('#maVoice')
@@ -182,73 +184,117 @@ const MOUTH_ANIMS = {
     let running = false;
     let rafId = 0;
     let t0 = 0;
-    let lastFrameIdx = -1;
     let lastKey = '';
 
-    function render(elapsed){
+    function applyFrame(f, prev, k){
       const anim = MOUTH_ANIMS[currentId];
-      if (!anim) return;
-      const frames = anim.frames;
-      const total = frames.reduce((s, f) => s + f.hold, 0);
-      let t = elapsed % total;
-      let i = 0;
-      while (t >= frames[i].hold) { t -= frames[i].hold; i++; }
-      const f = frames[i];
-      const n = frames.length;
-      const TRANS = n > 1 ? Math.min(380, f.hold * 0.55) : 0;
-      const prev = n > 1 ? frames[(i - 1 + n) % n] : f;
-      let k = 1;
-      if (n > 1 && TRANS > 0) {
-        const raw = Math.min(1, t / TRANS);
-        k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
-      }
       const pose = lerpPose(MOUTH_POSES[prev.pose], MOUTH_POSES[f.pose], k);
       refs.tongue.setAttribute('d', tongueD(pose.t));
       const l = pose.lips;
+      const cy = 132;
+      const open = Math.max(0.6, l.open);
       refs.mouth.setAttribute('cx', l.cx);
-      refs.mouth.setAttribute('cy', 132);
+      refs.mouth.setAttribute('cy', cy);
       refs.mouth.setAttribute('rx', l.rx);
-      refs.mouth.setAttribute('ry', Math.max(0.6, l.open));
-      refs.lips.setAttribute('cx', l.cx);
-      refs.lips.setAttribute('cy', 132);
-      refs.lips.setAttribute('rx', l.rx + 6);
-      refs.lips.setAttribute('ry', Math.max(0.6, l.open) + 6);
+      refs.mouth.setAttribute('ry', open + 1);
+      // 上唇 / 下唇：两片圆润的嘴唇贴着嘴洞口上下
+      refs.lipUp.setAttribute('cx', l.cx - 1);
+      refs.lipUp.setAttribute('cy', cy - open - 6);
+      refs.lipUp.setAttribute('rx', l.rx + 6);
+      refs.lipUp.setAttribute('ry', 7.5);
+      refs.lipDown.setAttribute('cx', l.cx - 1);
+      refs.lipDown.setAttribute('cy', cy + open + 6.5);
+      refs.lipDown.setAttribute('rx', l.rx + 6);
+      refs.lipDown.setAttribute('ry', 8.5);
       const air = f.air || 'oral';
       refs.oral.style.opacity = air === 'oral' ? 1 : 0;
       refs.nasal.style.opacity = air === 'nasal' ? 1 : 0;
-      const key = i + '|' + air + '|' + (anim.voiced ? 1 : 0);
+      const key = f.label + '|' + air + '|' + (anim.voiced ? 1 : 0);
       if (key !== lastKey) {
         lastKey = key;
         phaseEl.textContent = f.label || '';
         const airText = air === 'oral' ? '口腔' : air === 'nasal' ? '鼻腔' : '憋住（暂时不出气）';
         chipsEl.textContent = '气流：' + airText + ' · 声带：' + (anim.voiced ? '振动 🔊' : '不振动 🔇');
         svg.classList.toggle('voiced', !!anim.voiced);
-        refs.voice.style.opacity = anim.voiced ? 1 : 0;
+        refs.voice.style.display = anim.voiced ? '' : 'none';
       }
+    }
+
+    function render(elapsed){
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) return;
+      const frames = anim.frames;
+      const total = frames.reduce((s, f) => s + f.hold, 0);
+      let t = Math.max(0, Math.min(elapsed, total - 0.001));
+      let i = 0;
+      while (i < frames.length - 1 && t >= frames[i].hold) { t -= frames[i].hold; i++; }
+      const f = frames[i];
+      const prev = i > 0 ? frames[i - 1] : f;
+      let k = 1;
+      if (i > 0) {
+        const TRANS = Math.min(380, f.hold * 0.55);
+        const raw = Math.min(1, t / TRANS);
+        k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+      }
+      applyFrame(f, prev, k);
+    }
+
+    function showStatic(){
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) return;
+      const frames = anim.frames;
+      applyFrame(frames[0], frames[0], 1);
+      svg.classList.add('paused');
+    }
+
+    function finish(){
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) return;
+      const frames = anim.frames;
+      const last = frames[frames.length - 1];
+      applyFrame(last, last, 1);
+      running = false;
+      cancelAnimationFrame(rafId);
+      svg.classList.add('paused');
     }
 
     function loop(now){
       if (!running) return;
-      if (currentId) render(now - t0);
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) { finish(); return; }
+      const total = anim.frames.reduce((s, f) => s + f.hold, 0);
+      const elapsed = now - t0;
+      if (elapsed >= total) { finish(); return; }
+      render(elapsed);
       rafId = requestAnimationFrame(loop);
     }
+
+    // 选中某个拼音：只显示静止的起始口型，不自动播放
     function show(id){
+      running = false;
+      cancelAnimationFrame(rafId);
       currentId = id;
       lastKey = '';
-      lastFrameIdx = -1;
-      t0 = performance.now();
-      render(0);
+      svg.classList.remove('paused');
+      showStatic();
     }
-    function start(){
-      if (running) return;
+    // 播放一次动画（不循环），播放完停在最后一帧
+    function play(){
+      if (!currentId) return;
+      const anim = MOUTH_ANIMS[currentId];
+      if (!anim) return;
       running = true;
       t0 = performance.now();
+      lastKey = '';
+      svg.classList.remove('paused');
+      cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     }
     function stop(){
       running = false;
       cancelAnimationFrame(rafId);
+      svg.classList.add('paused');
     }
-    return { show, start, stop };
+    return { show, play, stop };
   };
 })();

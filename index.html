@@ -269,6 +269,8 @@
   #maVoice{transform-box:fill-box; transform-origin:center;}
   .voiced #maVoice{animation:voicePulse .5s ease-in-out infinite alternate;}
   @keyframes voicePulse{from{transform:scale(.8); opacity:.5;} to{transform:scale(1.4); opacity:1;}}
+  .artic-svg svg.paused .air-arrow{animation-play-state:paused;}
+  .artic-svg svg.paused #maVoice{animation:none !important; transform:none !important;}
   @media (max-width:860px){ .artic-body{grid-template-columns:1fr;} }
   @media (max-width:640px){ .artic-cards{grid-template-columns:1fr;} }
   .choice.correct{background:#E3F8F1; border-color:var(--mint); box-shadow:0 5px 0 var(--mint-dark); color:var(--mint-dark);}
@@ -485,7 +487,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
       stopNarration();
-      if (btn.dataset.tab === 'artic') mouthAnim.start(); else mouthAnim.stop();
+      if (btn.dataset.tab !== 'artic') mouthAnim.stop();
     });
   });
 
@@ -1331,7 +1333,7 @@
       b.className = 'letter-btn artic-btn';
       b.dataset.id = it.id;
       b.textContent = it.id;
-      b.addEventListener('click', () => { showArtic(it.id); playSlug(it.audio, false); });
+      b.addEventListener('click', () => showArtic(it.id));
       grid.appendChild(b);
     });
     articSelector.appendChild(grid);
@@ -1360,12 +1362,11 @@
     const i = ARTIC.indexOf(curArtic);
     const j = (i + delta + ARTIC.length) % ARTIC.length;
     showArtic(ARTIC[j].id);
-    playSlug(ARTIC[j].audio, false);
   }
   $('#articPlay').addEventListener('click', () => {
     if (!curArtic) return;
     playSlug(curArtic.audio, false);
-    mouthAnim.show(curArtic.id);
+    mouthAnim.play();
   });
   $('#articPrev').addEventListener('click', () => stepArtic(-1));
   $('#articNext').addEventListener('click', () => stepArtic(1));

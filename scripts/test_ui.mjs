@@ -194,14 +194,25 @@ try {
   writeFileSync('/tmp/ui_artic.png', await b.screenshot());
   await b.evaluate(`document.getElementById('articPlay').click()`);
 
-  // 11. mouth animation
+  // 11. mouth animation: static until 听发音, plays once, does not loop
   await b.evaluate(`document.querySelector('.artic-btn[data-id=an]').click()`);
-  await sleep(180);
-  const f1 = await b.evaluate(`({phase: document.getElementById('articPhase').textContent, d: document.querySelector('#maTongue').getAttribute('d'), oral: document.querySelector('#maOral').style.opacity, nasal: document.querySelector('#maNasal').style.opacity})`);
-  await sleep(950);
-  const f2 = await b.evaluate(`({phase: document.getElementById('articPhase').textContent, d: document.querySelector('#maTongue').getAttribute('d'), oral: document.querySelector('#maOral').style.opacity, nasal: document.querySelector('#maNasal').style.opacity})`);
-  check('mouth anim: an first phase is a (oral airflow)', f1.phase.includes('先发 a') && f1.oral === '1' && f1.nasal === '0', JSON.stringify({p: f1.phase, oral: f1.oral, nasal: f1.nasal}));
-  check('mouth anim: an second phase is -n (nasal airflow, tongue moved)', f2.phase.includes('-n') && f2.nasal === '1' && f2.oral === '0' && f2.d !== f1.d, JSON.stringify({p: f2.phase, nasal: f2.nasal, dChanged: f2.d !== f1.d}));
+  await sleep(200);
+  const poseExpr = `({phase: document.getElementById('articPhase').textContent, d: document.querySelector('#maTongue').getAttribute('d'), oral: document.querySelector('#maOral').style.opacity, nasal: document.querySelector('#maNasal').style.opacity, paused: document.querySelector('#articMouth svg').classList.contains('paused')})`;
+  const s1 = await b.evaluate(poseExpr);
+  await sleep(900);
+  const s2 = await b.evaluate(poseExpr);
+  check('mouth anim: selecting a letter shows a static starting pose (paused, no loop)', s1.paused && s1.phase.includes('先发 a') && s1.oral === '1' && s1.nasal === '0' && s2.phase === s1.phase && s2.d === s1.d, JSON.stringify({s1: s1.phase, s2: s2.phase}));
+  await b.evaluate(`document.getElementById('articPlay').click()`);
+  await sleep(250);
+  const p1 = await b.evaluate(poseExpr);
+  await sleep(850);
+  const p2 = await b.evaluate(poseExpr);
+  check('mouth anim: 听发音 starts animation and moves to -n phase', !p1.paused && p1.phase.includes('先发 a') && p2.phase.includes('-n') && p2.nasal === '1' && p2.oral === '0' && p2.d !== s1.d, JSON.stringify({p1: p1.phase, p2: p2.phase, paused: p1.paused}));
+  await sleep(1100);
+  const p3 = await b.evaluate(poseExpr);
+  await sleep(900);
+  const p4 = await b.evaluate(poseExpr);
+  check('mouth anim: stops at final frame and does not repeat', p3.paused && p4.paused && p4.phase === p3.phase && p4.d === p3.d && p4.phase.includes('-n'), JSON.stringify({p3: p3.phase, paused: p3.paused, p4: p4.phase}));
   const animCfg = await b.evaluate(`(() => { const bad = ARTIC.filter(it => !MOUTH_ANIMS[it.id] || !MOUTH_ANIMS[it.id].frames.length || !MOUTH_ANIMS[it.id].frames.every(f => MOUTH_POSES[f.pose])); return {total: ARTIC.length, bad: bad.map(x => x.id)}; })()`);
   check('mouth anim: all 63 items have valid animation config', animCfg.total === 63 && animCfg.bad.length === 0, JSON.stringify(animCfg));
   writeFileSync('/tmp/ui_artic_anim.png', await b.screenshot());
