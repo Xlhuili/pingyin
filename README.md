@@ -10,7 +10,11 @@ A self-contained offline pinyin learning tool for first graders, focused on two 
 ## How to use
 
 - **Online (GitHub Pages):** https://xlhuili.github.io/pingyin/ — public HTTPS page, no login needed, works on phones; redeploys automatically about a minute after each push to `main`.
-- Open `index.html` directly in Safari, Chrome, or Edge (no server needed).
+- **Install as an app (PWA):** open the GitHub Pages URL on a phone or tablet, then:
+  - iPhone / iPad (Safari): Share → Add to Home Screen.
+  - Android (Chrome / Edge): menu → Install app / Add to Home screen.
+  It then opens fullscreen with an app icon and works fully offline (all pages, audio and videos are precached by `sw.js`). After changing any static file, bump `VERSION` in `sw.js` so installed clients pick up the new cache.
+- Open `index.html` directly in Safari, Chrome, or Edge (no server needed; the service worker is skipped on `file://`).
 - Videos live in `videos/` — one MP4 per letter (`v.mp4` is ü) plus `videos/all.mp4` (all 26 letters back to back). Great for a phone or sharing.
 - In the write tab: pick a letter, press **播放笔顺** to watch, press **描红** to trace on screen with a finger/mouse/stylus, **打印字帖** to print an A4 tracing sheet, **看视频** to play the MP4.
 
@@ -36,6 +40,7 @@ Management commands:
 - `letters.js` — stroke-order data (SVG paths, stroke names, zones, tips) for all 26 letters.
 - `artic.js` — pronunciation data for all 63 pinyin items (category, reading, examples, lip/tongue/airflow notes, practice tip).
 - `mouth.js` — mouth-cross-section animation: pose presets (tongue points + lip shape), per-item keyframes (pose, hold, airflow, caption) and the SVG animation renderer.
+- `manifest.webmanifest`, `sw.js`, `icons/` — PWA support: app manifest, offline precache service worker, and app icons (SVG source + 192/512 PNG + 180 apple-touch-icon).
 - `video.html` — deterministic 720x720 render page used to generate the MP4s.
 - `audio/` — pronunciation clips for all modules (macOS Tingting TTS; 174 files).
 - `videos/` — 26 per-letter MP4s + `all.mp4`.

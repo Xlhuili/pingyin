@@ -2,8 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>拼音小乐园 · 笔顺描红 &amp; 前后鼻音 &amp; 易混读音</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFF7EA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="拼音小乐园">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root{
     --bg:#FFF7EA;
@@ -32,6 +41,9 @@
     color:var(--ink);
     min-height:100vh;
     padding-bottom:48px;
+  }
+  @media (display-mode: standalone){
+    body{padding-top:env(safe-area-inset-top); padding-bottom:calc(48px + env(safe-area-inset-bottom));}
   }
   header{text-align:center; padding:26px 16px 10px;}
   header h1{margin:0; font-size:34px; letter-spacing:3px;}
@@ -1377,6 +1389,14 @@
   selectLetter('a');
   showArtic('b');
 })();
+</script>
+<script>
+// PWA：仅通过 http(s) 访问时注册 Service Worker（file:// 直接打开时跳过）
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
